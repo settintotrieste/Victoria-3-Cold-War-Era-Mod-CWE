@@ -511,7 +511,7 @@ warlord_state_system.3 = {
 							else_if = {
 								limit = { scope:warlord_character ?= { has_role = character_role_representative } }
 								activate_law = law_type:law_HOS_president
-								activate_law = law_type:law_HOG_none
+								activate_law = law_type:law_HOG_prime_minister
 								activate_law = law_type:law_multicultural
 								set_variable = dynamic_decolonisation_country
 							}
@@ -594,11 +594,14 @@ warlord_state_system.3 = {
 								ROOT = {
 									create_diplomatic_pact = {
 										country = scope:new_warlord_state
-										type = special_administrative_region
+										type = warlord_state
 									}
 								}
 								ROOT = {
-									scope:warlord_character ?= { transfer_character = scope:new_warlord_state }
+									scope:warlord_character ?= { 
+										transfer_character = scope:new_warlord_state
+										set_character_as_head_of_government = yes
+									}
 									if = {
 										limit = { has_law_or_variant = law_type:law_devolved_state }
 										every_scope_state = {
@@ -618,6 +621,12 @@ warlord_state_system.3 = {
 												home_state ?= { owner = scope:new_warlord_state }
 											}
 											transfer_character = scope:new_warlord_state
+										}
+									}
+									scope:new_warlord_state ?= {
+										every_scope_character = {
+											limit = { culture ?= { NOT = { is_primary_culture_of = scope:new_warlord_state } } }
+											retire_character = yes
 										}
 									}
 								}
@@ -684,14 +693,31 @@ warlord_state_system.3 = {
 			}
 			custom_tooltip = {
 				text = create_PU_warlord.tt
-				scope:new_princely_state ?= { change_subject_type = subject_type_personal_union }
-				create_diplomatic_pact = {
-					country = scope:new_princely_state
-					type = legal_union
+				scope:new_princely_state ?= { 
+					change_subject_type = subject_type_personal_union 
 				}
-				create_diplomatic_pact = {
-					country = scope:new_princely_state
-					type = currency_union
+				if = {
+					limit = { is_subject = yes }
+					top_overlord ?= {
+						create_diplomatic_pact = {
+							country = scope:new_princely_state
+							type = legal_union
+						}
+						create_diplomatic_pact = {
+							country = scope:new_princely_state
+							type = currency_union
+						}
+					}
+				}
+				else = {
+					create_diplomatic_pact = {
+						country = scope:new_princely_state
+						type = legal_union
+					}
+					create_diplomatic_pact = {
+						country = scope:new_princely_state
+						type = currency_union
+					}
 				}
 			}
 		}
@@ -720,13 +746,34 @@ warlord_state_system.3 = {
 		}
 		custom_tooltip = {
 			text = create_SAR_warlord.tt
-			create_diplomatic_pact = {
-				country = scope:new_princely_state
-				type = legal_union
+			scope:new_princely_state ?= { 
+				if = {
+					limit = { NOT = { is_subject_type = subject_type_semi_autonomous_colony } }
+					change_subject_type = subject_type_special_administrative_region
+				}
 			}
-			create_diplomatic_pact = {
-				country = scope:new_princely_state
-				type = currency_union
+			if = {
+				limit = { is_subject = yes }
+				top_overlord ?= {
+					create_diplomatic_pact = {
+						country = scope:new_princely_state
+						type = legal_union
+					}
+					create_diplomatic_pact = {
+						country = scope:new_princely_state
+						type = currency_union
+					}
+				}
+			}
+			else = {
+				create_diplomatic_pact = {
+					country = scope:new_princely_state
+					type = legal_union
+				}
+				create_diplomatic_pact = {
+					country = scope:new_princely_state
+					type = currency_union
+				}
 			}
 		}
 		
