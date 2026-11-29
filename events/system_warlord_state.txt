@@ -386,7 +386,24 @@ warlord_state_system.3 = {
 	placement = scope:warlord_state
 
     title = princely_state_rebellion.t 										# Title of the event; ADD LOCALISATION
-    desc = princely_state_rebellion.d 										# Description of the event; ADD LOCALISATION
+    desc = {
+	
+		first_valid = {
+			triggered_desc = {
+				desc = princely_state_rebellion.d.1
+				trigger = {
+					scope:warlord_character ?= { character_is_autocratic = yes }
+				}
+			}
+			triggered_desc = {
+				desc = princely_state_rebellion.d.2
+				trigger = {
+					scope:warlord_character ?= { character_is_autocratic = no }
+				}
+			}
+		}
+	
+	}
     flavor = princely_state_rebellion.f 									# Flavor for event; ADD LOCALISATION, IF REQUIRED
 
     gui_window = event_window_1char_tabloid
@@ -613,7 +630,7 @@ warlord_state_system.3 = {
 		}
 		
 	}
-    
+	
     option = {
         name = princely_state_rebellion.option.1						# Start war
 		
@@ -643,8 +660,45 @@ warlord_state_system.3 = {
     }
 	
 	option = {
-        name = princely_state_rebellion.option.2						# Peace
+        name = princely_state_rebellion.option.2						# Give in - Full independence
 		trigger = {
+			scope:warlord_character ?= { character_is_autocratic = yes }
+			relinquishing_of_territory_permitted = yes
+		}
+		
+		scope:new_princely_state ?= {
+			change_relation = {
+				country = ROOT
+				value = 100
+			}
+		}
+		
+		if = {
+			limit = { scope:new_princely_state ?= { shares_same_monarch = yes } }
+			scope:new_princely_state ?= { change_subject_type = subject_type_personal_union }
+			create_diplomatic_pact = {
+				country = scope:new_princely_state
+				type = legal_union
+			}
+			create_diplomatic_pact = {
+				country = scope:new_princely_state
+				type = currency_union
+			}
+		}
+		else = {
+			scope:new_princely_state ?= { make_independent = yes }
+		}
+		
+		ai_chance = { 
+			base = 10 modifier = { trigger = { high_historical_ai_railroading = yes } add = -100 } modifier = { trigger = { medium_historical_ai_railroading = yes } add = 0 } modifier = { trigger = { low_historical_ai_railroading = yes } add = 20 } modifier = { trigger = { no_historical_ai_railroading = yes } add = 80 } 
+		}
+		
+    }
+	
+	option = {
+        name = princely_state_rebellion.option.3						# Give in - Devolution
+		trigger = {
+			scope:warlord_character ?= { character_is_autocratic = no }
 			relinquishing_of_territory_permitted = yes
 		}
 		

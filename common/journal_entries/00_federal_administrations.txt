@@ -51,6 +51,8 @@ je_federal_administration = {
 			remove_variable = representatives_quota
 			remove_variable = representatives_count
 			remove_variable = representative_state
+			remove_variable = federal_state_disobedience
+			remove_variable = federal_state_disobedience_display
 		
 		}
 	}
@@ -82,6 +84,50 @@ je_federal_administration = {
 			1 = warlord_state_system.3
 		}
 		
+		effect = {
+			
+			#Calculate Devolved State Disobedience
+			set_variable = {
+				name = federal_state_disobedience
+				value = 0
+			}
+			every_scope_character = {
+				limit = { has_role = character_role_representative }
+				save_scope_as = THIS_character
+				owner ?= {
+					change_variable = {
+						name = federal_state_disobedience
+						add = scope:THIS_character.loyalty
+					}
+				}
+			}
+			change_variable = {
+				name = federal_state_disobedience
+				divide = 100
+			}
+			change_variable = {
+				name = federal_state_disobedience
+				divide = var:representatives_count
+			}
+			change_variable = {
+				name = federal_state_disobedience
+				subtract = 1
+			}
+			change_variable = {
+				name = federal_state_disobedience
+				multiply = -1
+			}
+			set_variable = {
+				name = federal_state_disobedience_display
+				value = var:federal_state_disobedience
+			}
+			change_variable = {
+				name = federal_state_disobedience_display
+				multiply = 100
+			}
+			
+		}
+		
 	}
 	
 	on_yearly_pulse = {
@@ -92,6 +138,15 @@ je_federal_administration = {
 			
 		}
 		
+	}
+	
+	# zero or more blocks, each applying a static modifier while the Journal Entry is active with its effects multiplied by a script value
+	scaling_modifiers_while_active = {
+		modifier = federal_state_system
+		value = {
+			value = var:federal_state_disobedience
+			min = 0
+		}
 	}
 
 	weight = 50

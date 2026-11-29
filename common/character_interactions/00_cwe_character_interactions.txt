@@ -2189,3 +2189,94 @@ create_settler_colony = {
 	}
 	
 }
+
+remove_sub_national_leader = {
+	clicksound = "event:/SFX/UI/Military/command_remove"
+
+	potential = {
+		
+		owner ?= scope:actor
+		
+		#Sub-national leader
+		OR = {
+			has_role = character_role_administrator
+			has_role = character_role_representative
+			has_role = character_role_subsidiary_monarch
+		}
+		character_is_key_state_officeholder = no
+		
+		#Character is not pre-occupied
+		is_busy = no
+		is_in_battle = no
+		
+	}
+
+	possible = {
+		
+		#Has parliamentary support
+		owner ?= {
+			custom_tooltip = {
+				text = government_has_legislative_super_majority.tt
+				government_has_legislative_super_majority = yes
+			}
+		}
+		
+	}
+
+	effect = {
+		
+		#Domestic reaction
+		interest_group ?= { save_scope_as = THIS_IG_scope }
+		add_modifier = { name = character_angry_with_government years = 5 is_decaying = yes }
+		
+		#Remove Role
+		if = {
+			limit = {
+				has_role = character_role_administrator
+			}
+			remove_character_role = character_role_administrator
+			owner ?= {
+				add_radicals = {
+					value = small_radicals
+					interest_group = scope:THIS_IG_scope
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				has_role = character_role_representative
+			}
+			remove_character_role = character_role_representative
+			owner ?= {
+				add_radicals = {
+					value = large_radicals
+					interest_group = scope:THIS_IG_scope
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				has_role = character_role_subsidiary_monarch
+			}
+			remove_character_role = character_role_subsidiary_monarch
+			owner ?= {
+				add_radicals = {
+					value = medium_radicals
+					interest_group = scope:THIS_IG_scope
+				}
+			}
+		}
+		
+	}
+	
+	show_confirmation_box = yes
+	
+	should_ai_evaluate = {
+		always = no
+	}
+
+	ai_chance = {
+		value = 0
+	}
+	
+}

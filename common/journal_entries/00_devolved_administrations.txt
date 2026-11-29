@@ -57,6 +57,8 @@ je_devolved_administration = {
 			remove_variable = representatives_quota
 			remove_variable = representatives_count
 			remove_variable = representative_state
+			remove_variable = devolved_state_disobedience
+			remove_variable = devolved_state_disobedience_display
 		
 		}
 	}
@@ -70,14 +72,28 @@ je_devolved_administration = {
 			hidden_trigger = { always = no }
 		}
 		effect = {
+		
 			#Mark Princely Rulers
-			every_scope_character = {
-				limit = {
-					has_role = character_role_representative
+			if = {
+				limit = { has_journal_entry = je_subsidiary_monarchy }
+				every_scope_character = {
+					limit = {
+						has_role = character_role_representative
+					}
+					save_scope_as = representative_character
+					custom_tooltip = representative_character_princely_label.tt
 				}
-				save_scope_as = representative_character
-				custom_tooltip = representative_character_label.tt
 			}
+			else = {
+				every_scope_character = {
+					limit = {
+						has_role = character_role_representative
+					}
+					save_scope_as = representative_character
+					custom_tooltip = representative_character_label.tt
+				}
+			}
+			
 		}
 	}
 	
@@ -86,6 +102,50 @@ je_devolved_administration = {
 		random_events = {
 			2 = 0
 			1 = warlord_state_system.3
+		}
+		
+		effect = {
+			
+			#Calculate Devolved State Disobedience
+			set_variable = {
+				name = devolved_state_disobedience
+				value = 0
+			}
+			every_scope_character = {
+				limit = { has_role = character_role_representative }
+				save_scope_as = THIS_character
+				owner ?= {
+					change_variable = {
+						name = devolved_state_disobedience
+						add = scope:THIS_character.loyalty
+					}
+				}
+			}
+			change_variable = {
+				name = devolved_state_disobedience
+				divide = 100
+			}
+			change_variable = {
+				name = devolved_state_disobedience
+				divide = var:representatives_count
+			}
+			change_variable = {
+				name = devolved_state_disobedience
+				subtract = 1
+			}
+			change_variable = {
+				name = devolved_state_disobedience
+				multiply = -1
+			}
+			set_variable = {
+				name = devolved_state_disobedience_display
+				value = var:devolved_state_disobedience
+			}
+			change_variable = {
+				name = devolved_state_disobedience_display
+				multiply = 100
+			}
+			
 		}
 		
 	}
@@ -98,6 +158,15 @@ je_devolved_administration = {
 			
 		}
 		
+	}
+	
+	# zero or more blocks, each applying a static modifier while the Journal Entry is active with its effects multiplied by a script value
+	scaling_modifiers_while_active = {
+		modifier = devolved_state_system
+		value = {
+			value = var:devolved_state_disobedience
+			min = 0
+		}
 	}
 
 	weight = 50
