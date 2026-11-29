@@ -123,3 +123,78 @@ generate_representatives_for_state_devolved = {
 	remove_variable = state_in_question
 
 }
+
+effect_hold_devolved_state_elections = {
+
+	set_variable = {
+		name = representatives_quota
+		value = 0
+	}
+	
+	every_scope_state = {
+		limit = {
+			is_incorporated = yes
+		}
+		set_variable = { name = state_in_question days = 1 }
+		owner ?= {
+			random_scope_character = {
+				limit = {
+					has_role = character_role_representative
+					home_state ?= {
+						has_variable = state_in_question
+					}
+				}
+				culture ?= { save_scope_as = federal_state_incumbent_culture }
+				save_scope_as = federal_state_incumbent
+				owner ?= {
+					ordered_scope_character = {
+						limit = {
+							OR = { 
+								has_role_of_type = politician
+								has_role = character_role_representative
+							}
+							is_ruler_of_own_country = no
+							character_is_key_state_officeholder = no
+							home_state ?= {
+								has_variable = state_in_question
+							}
+							culture ?= scope:federal_state_incumbent_culture
+							NOT = { this ?= scope:federal_state_incumbent }
+							popularity > scope:federal_state_incumbent.popularity
+						}
+						order_by = popularity
+						position = 0
+						check_range_bounds = no
+						save_scope_as = federal_state_winner
+						owner ?= { scope:federal_state_incumbent ?= { remove_character_role = character_role_representative } }
+						if = {
+							limit = { NOT = { has_role = character_role_representative } }
+							add_character_role = character_role_representative
+						}
+						owner ?= { post_notification = new_federal_state_representative }
+					}
+				}
+			}
+		}
+		remove_variable = state_in_question
+	}
+	
+	set_variable = {
+		name = representatives_count
+		value = 0
+	}
+	every_scope_character = {
+		limit = { has_role = character_role_representative }
+		owner ?= {
+			change_variable = {
+				name = representatives_count
+				add = 1
+			}
+			change_variable = {
+				name = representatives_quota
+				add = 1
+			}
+		}
+	}
+
+}
