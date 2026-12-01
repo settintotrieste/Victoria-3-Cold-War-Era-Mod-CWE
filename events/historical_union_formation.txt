@@ -2829,3 +2829,193 @@ historical_union_formation.34 = {
     }
 
 }
+
+#Malayan Union
+historical_union_formation.35 = {
+    type = country_event
+	placement = c:MLY
+
+    title = malayan_union.t 									# Title of the event; ADD LOCALISATION
+    desc = malayan_union.d 										# Description of the event; ADD LOCALISATION
+    #flavor = malayan_union.f 									# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    event_image = { texture = "unspecific_signed_contract" }
+
+    icon = "gfx/interface/icons/event_icons/waving_flag.dds" 	# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 	# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {													# What triggers the event, if using other events or journal entries leave empty
+		
+		#1946 start date only
+		has_global_variable = 1946_start_date
+		
+		#Overlord conditions
+		c:GBR ?= this
+		game_date >= 1946.4.1									# START DATE: Date colony became self governing ****
+		game_date < 1956.4.1									# END DATE: All historical events must not fire 10 years after the START DATE ****
+		
+		is_a_democratic_monarchy = yes							# Correct gov types
+		is_sufficiently_independent = yes						# is_vassal = no		
+		is_at_war = no											# war = no
+		
+		#Union candidate conditions
+		exists = c:MLY
+		c:MLY ?= { 												# Change TAG of the colony ****
+			is_a_monarchy = yes
+			is_sufficiently_independent = no
+			is_at_war = no
+			is_direct_subject_of = ROOT
+		}
+		
+		# Event has not been fired before
+		NOT = { has_variable = malayan_union_1946_huf }					# CHANGE ****
+		
+    }
+	
+	immediate = {
+	
+		# Fire only once
+		set_variable = malayan_union_1946_huf								# Change variable ****
+		
+	}
+    
+    option = {
+        name = historical_yes_no.option.1				# Accept annexation by FROM
+        highlighted_option = yes
+		
+		#Cede Straits Settlements
+		if = {
+			limit = { 
+				p:x8080B0 ?= { owner = ROOT }
+				p:x08673B ?= { owner = ROOT }
+			}
+			s:STATE_MALAYA ?= {
+				set_owner_of_provinces = {
+					country = c:MLY
+					provinces = { x8080B0 x08673B }
+				}
+			}
+		}
+		
+		#Option for Princely States to accept
+		every_country = {
+			limit = { 
+				is_direct_subject_of = c:MLY
+				is_sufficiently_independent = no
+			}
+			trigger_event = { id = historical_union_formation.36 } 
+		}
+		
+		#Remove Princely States
+		c:MLY ?= {
+			active_law:lawgroup_governance_principles ?= {
+				random_scope_amendment = {
+					limit = {
+						type = amendment_type:amendment_subsidiary_monarchy
+					}
+					remove_amendment = yes
+				}
+			}
+		}
+		
+		#Multiculturalism
+		c:MLY ?= { activate_law = law_type:law_multicultural }
+		
+		#Domestic reaction
+		c:MLY ?= {
+			add_radicals = {
+				value = very_large_radicals
+				culture = cu:malay
+			}
+			add_modifier = {
+				name = domestic_unrest
+				months = 60
+				is_decaying = yes
+			}
+		}
+		
+		ai_chance = { 
+			base = 90 
+		}
+		
+    }
+	
+	option = {
+        name = historical_yes_no.option.2				# Refuse annexation by FROM
+		default_option = yes
+		
+		ai_chance = { 
+			base = 10 modifier = { trigger = { high_historical_ai_railroading = yes } add = -100 } modifier = { trigger = { medium_historical_ai_railroading = yes } add = 0 } modifier = { trigger = { low_historical_ai_railroading = yes } add = 20 } modifier = { trigger = { no_historical_ai_railroading = yes } add = 80 } 
+		}
+		
+    }
+
+}
+
+#Malayan Union
+historical_union_formation.36 = {
+    type = country_event
+	placement = c:MLY
+
+    title = malayan_union.t 									# Title of the event; ADD LOCALISATION
+    desc = malayan_union.d 										# Description of the event; ADD LOCALISATION
+    #flavor = malayan_union.f 									# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    event_image = { texture = "unspecific_signed_contract" }
+
+    icon = "gfx/interface/icons/event_icons/waving_flag.dds" 	# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 	# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {													# What triggers the event, if using other events or journal entries leave empty
+		
+		#Triggered by event
+		
+    }
+	
+	immediate = {
+		
+	}
+    
+    option = {
+        name = historical_union_formation.option.1				# Accept annexation by FROM
+        highlighted_option = yes
+		
+		#Get integrated into Malaya
+		c:MLY ?= { annex_with_incorporation = ROOT }
+		
+		ai_chance = { 
+			base = 90 
+		}
+		
+    }
+	
+	option = {
+        name = historical_union_formation.option.2				# Refuse annexation by FROM
+		default_option = yes
+		
+		c:MLY ?= {
+			create_diplomatic_play = {
+				type = dp_annex_war_historical
+				target_country = ROOT
+				
+				#war = yes
+				
+				add_war_goal = {
+					holder = ROOT
+					type = independence
+					target_country = c:MLY
+				}
+			}
+		}
+		
+		ai_chance = { 
+			base = 10 modifier = { trigger = { high_historical_ai_railroading = yes } add = -100 } modifier = { trigger = { medium_historical_ai_railroading = yes } add = 0 } modifier = { trigger = { low_historical_ai_railroading = yes } add = 20 } modifier = { trigger = { no_historical_ai_railroading = yes } add = 80 } 
+		}
+		
+    }
+
+}

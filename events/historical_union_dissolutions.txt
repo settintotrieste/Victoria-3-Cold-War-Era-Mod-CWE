@@ -3679,3 +3679,100 @@ historical_union_dissolution.20 = {
     }
 
 }
+
+#Malayan Federation
+historical_union_dissolution.21 = {
+    type = country_event
+	placement = c:MLY
+
+    title = malayan_federation.t 								# Title of the event; ADD LOCALISATION
+    desc = malayan_federation.d 								# Description of the event; ADD LOCALISATION
+    #flavor = malayan_federation.f 								# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    event_image = { texture = "unspecific_signed_contract" }
+
+    icon = "gfx/interface/icons/event_icons/waving_flag.dds" 		# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 	# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {													# What triggers the event, if using other events or journal entries leave empty
+		
+		#1946 start date only
+		has_global_variable = 1946_start_date
+		
+		#Overlord conditions
+		c:GBR ?= this
+		game_date >= 1948.2.1									# START DATE: Date colony became self governing ****
+		game_date < 1958.2.1									# END DATE: All historical events must not fire 10 years after the START DATE ****
+		
+		is_a_democratic_monarchy = yes							# Correct gov types
+		is_sufficiently_independent = yes						# is_vassal = no		
+		is_at_war = no											# war = no
+		
+		#Union candidate conditions
+		exists = c:MLY
+		c:MLY ?= { 												# Change TAG of the colony ****
+			is_a_monarchy = yes
+			is_sufficiently_independent = no
+			is_at_war = no
+			is_direct_subject_of = ROOT
+		}
+		
+		# Event has not been fired before
+		NOT = { has_variable = malayan_federation_hud }			# CHANGE ****
+		
+    }
+	
+	immediate = {
+	
+		# Fire only once
+		set_variable = malayan_federation_hud					# Change variable ****
+	
+	}
+    
+    option = {
+        name = historical_yes_no.option.1						# Accept
+        highlighted_option = yes
+		
+		c:MLY ?= {
+		
+			#Repeal multiculturalism
+			activate_law = law_type:law_national_supremacy
+			
+			#Reinstate Princely States
+			active_law:lawgroup_governance_principles ?= {
+				add_amendment = {
+					type = amendment_subsidiary_monarchy
+					sponsor = PREV.ig:ig_landowners
+				}
+			}
+			
+		}
+		
+		ai_chance = { 
+			base = 90 
+		}
+		
+    }
+	
+	option = {
+        name = historical_yes_no.option.2						# Refuse
+		default_option = yes
+		
+		# Internal unrest
+		c:MLY ?= {
+			add_radicals = {
+				culture = cu:malay
+				value = very_large_radicals
+			}
+			add_modifier = { name = nationalist_agitation months = 60 is_decaying = yes }
+		}
+		
+		ai_chance = { 
+			base = 10 modifier = { trigger = { high_historical_ai_railroading = yes } add = -100 } modifier = { trigger = { medium_historical_ai_railroading = yes } add = 0 } modifier = { trigger = { low_historical_ai_railroading = yes } add = 20 } modifier = { trigger = { no_historical_ai_railroading = yes } add = 80 } 
+		}
+		
+    }
+
+}
