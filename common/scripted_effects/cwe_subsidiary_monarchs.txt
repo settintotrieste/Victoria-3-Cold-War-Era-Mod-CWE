@@ -6,12 +6,21 @@ generate_subsidiary_monarchs_for_country = {
 	}
 	
 	hidden_effect = {
+		every_scope_character = {
+			limit = {
+				has_variable = once_a_subsidiary_monarch
+				NOT = { has_role = character_role_subsidiary_monarch }
+				character_is_key_state_officeholder = no
+			}
+			set_character_as_subsidiary_monarch = yes
+		}
 		if = {
 			limit = { has_variable = consolidated_princely_states }
 			ordered_scope_state = {
-				limit = { 
-					is_incorporated = yes 
-					is_largest_state_in_region = yes 
+				limit = {
+					is_incorporated = yes
+					is_largest_state_in_region = yes
+					NOT = { has_variable = vassal_monarchy_in_state_removed }
 				}
 				order_by = state_population
 				position = 0
@@ -19,9 +28,10 @@ generate_subsidiary_monarchs_for_country = {
 				generate_subsidiary_monarchs_for_state = yes
 			}
 			ordered_scope_state = {
-				limit = { 
-					is_incorporated = yes 
-					is_largest_state_in_region = yes 
+				limit = {
+					is_incorporated = yes
+					is_largest_state_in_region = yes
+					NOT = { has_variable = vassal_monarchy_in_state_removed }
 				}
 				order_by = state_population
 				position = 1
@@ -29,9 +39,10 @@ generate_subsidiary_monarchs_for_country = {
 				generate_subsidiary_monarchs_for_state = yes
 			}
 			ordered_scope_state = {
-				limit = { 
-					is_incorporated = yes 
-					is_largest_state_in_region = yes 
+				limit = {
+					is_incorporated = yes
+					is_largest_state_in_region = yes
+					NOT = { has_variable = vassal_monarchy_in_state_removed }
 				}
 				order_by = state_population
 				position = 2
@@ -39,9 +50,10 @@ generate_subsidiary_monarchs_for_country = {
 				generate_subsidiary_monarchs_for_state = yes
 			}
 			ordered_scope_state = {
-				limit = { 
-					is_incorporated = yes 
-					is_largest_state_in_region = yes 
+				limit = {
+					is_incorporated = yes
+					is_largest_state_in_region = yes
+					NOT = { has_variable = vassal_monarchy_in_state_removed }
 				}
 				order_by = state_population
 				position = 3
@@ -49,9 +61,10 @@ generate_subsidiary_monarchs_for_country = {
 				generate_subsidiary_monarchs_for_state = yes
 			}
 			ordered_scope_state = {
-				limit = { 
-					is_incorporated = yes 
-					is_largest_state_in_region = yes 
+				limit = {
+					is_incorporated = yes
+					is_largest_state_in_region = yes
+					NOT = { has_variable = vassal_monarchy_in_state_removed }
 				}
 				order_by = state_population
 				position = 4
@@ -61,9 +74,10 @@ generate_subsidiary_monarchs_for_country = {
 		}
 		else = {
 			every_scope_state = {
-				limit = { 
-					is_incorporated = yes 
-					is_largest_state_in_region = yes 
+				limit = {
+					is_incorporated = yes
+					is_largest_state_in_region = yes
+					NOT = { has_variable = vassal_monarchy_in_state_removed }
 				}
 				generate_subsidiary_monarchs_for_state = yes
 			}
@@ -105,6 +119,7 @@ generate_subsidiary_monarchs_for_state = {
 		position = 0
 		check_range_bounds = no
 		culture ?= { save_scope_as = colonial_culture_in_question }
+		religion ?= { save_scope_as = colonial_religion_in_question }
 	}
 	owner ?= {
 		change_variable = {
@@ -121,16 +136,40 @@ generate_subsidiary_monarchs_for_state = {
 					}
 				}
 			}
-			create_character = {
-				role = magnate noble = yes
-				culture = scope:colonial_culture_in_question
-				on_created = {
-					add_character_role = character_role_subsidiary_monarch
+			if = {
+				limit = {
+					any_scope_character = {
+						has_variable = once_a_subsidiary_monarch
+						NOT = { has_role = character_role_subsidiary_monarch }
+						home_state ?= { has_variable = state_in_question }
+						character_is_key_state_officeholder = no
+					}
 				}
-				save_scope_as = new_subsidiary_monarch
+				random_scope_character = {
+					limit = {
+						has_variable = once_a_subsidiary_monarch
+						NOT = { has_role = character_role_subsidiary_monarch }
+						home_state ?= { has_variable = state_in_question }
+						character_is_key_state_officeholder = no
+					}
+					add_character_role = character_role_subsidiary_monarch
+					save_scope_as = new_subsidiary_monarch
+				}
 			}
-			scope:new_subsidiary_monarch ?= {
-				set_home_state = scope:state_in_question
+			else = {
+				create_character = {
+					role = magnate noble = yes
+					culture = scope:colonial_culture_in_question
+					religion = scope:colonial_religion_in_question
+					on_created = {
+						add_character_role = character_role_subsidiary_monarch
+						set_variable = once_a_subsidiary_monarch
+					}
+					save_scope_as = new_subsidiary_monarch
+				}
+				scope:new_subsidiary_monarch ?= {
+					set_home_state = scope:state_in_question
+				}
 			}
 		}
 	}
