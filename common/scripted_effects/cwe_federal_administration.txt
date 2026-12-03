@@ -5,12 +5,26 @@ generate_representatives_for_country_federal = {
 		value = 0
 	}
 	
-	every_scope_state = {
-		limit = { 
-			is_incorporated = yes
-			NOT = { has_variable = election_excluded_state }
+	if = {
+		limit = {
+			is_a_federation_of_cultures = yes
 		}
-		generate_representatives_for_state_federal = yes
+		every_scope_state = {
+			limit = { 
+				is_incorporated = yes
+				NOT = { has_variable = election_excluded_state }
+			}
+			generate_representatives_for_state_federal_cultural = yes
+		}
+	}
+	else = {
+		every_scope_state = {
+			limit = { 
+				is_incorporated = yes
+				NOT = { has_variable = election_excluded_state }
+			}
+			generate_representatives_for_state_federal = yes
+		}
 	}
 	
 	set_variable = {
@@ -103,13 +117,27 @@ generate_representatives_for_state_federal = {
 				}
 			}
 			else = {
-				create_character = {
-					role = character_role_representative
-					culture = scope:colonial_culture_in_question
-					on_created = {
-						add_character_role = politician
+				if = {
+					limit = { is_a_democracy = yes }
+					create_character = {
+						role = character_role_representative
+						interest_group = owner.ruler.interest_group
+						culture = scope:colonial_culture_in_question
+						on_created = {
+							add_character_role = politician
+						}
+						save_scope_as = new_representative
 					}
-					save_scope_as = new_representative
+				}
+				else = {
+					create_character = {
+						role = character_role_representative
+						culture = scope:colonial_culture_in_question
+						on_created = {
+							add_character_role = politician
+						}
+						save_scope_as = new_representative
+					}
 				}
 			}
 			scope:new_representative ?= {
@@ -192,5 +220,111 @@ effect_hold_federal_state_elections = {
 			}
 		}
 	}
+
+}
+
+generate_representatives_for_state_federal_cultural = {
+
+	save_scope_as = state_in_question
+	
+	set_variable = { name = state_in_question days = 1 }
+	ordered_scope_pop = {
+		limit = {
+			culture ?= {
+				save_temporary_scope_as = colonial_culture_in_question_temp 
+			}
+			scope:state_in_question ?= { 
+				state_region = { 
+					is_homeland = scope:colonial_culture_in_question_temp
+				}
+			}
+		}
+		order_by = total_size
+		position = 0
+		check_range_bounds = no
+		culture ?= { save_scope_as = colonial_culture_in_question }
+		if = {
+			limit = {
+				owner ?= {
+					NOT = {
+						any_scope_character = {
+							has_role = character_role_representative
+							home_state ?= { 
+								OR = { 
+									has_variable = state_in_question
+									state_region = { is_homeland = scope:colonial_culture_in_question }
+								}
+							}
+						}
+					}
+				}
+			}
+			owner ?= {
+				ordered_scope_state = {
+					limit = {
+						is_incorporated = yes
+						state_region = { is_homeland = scope:colonial_culture_in_question }
+					}
+					order_by = state_population
+					position = 0
+					check_range_bounds = no
+					save_scope_as = colonial_capital
+				}
+				if = {
+					limit = {
+						any_scope_character = {
+							has_role_of_type = politician
+							is_ruler_of_own_country = no
+							NOT = { has_role = character_role_representative }
+							culture ?= scope:colonial_culture_in_question
+						}
+					}
+					ordered_scope_character = {
+						limit = {
+							has_role_of_type = politician
+							is_ruler_of_own_country = no
+							NOT = { has_role = character_role_representative }
+							culture ?= scope:colonial_culture_in_question
+						}
+						order_by = popularity
+						position = 0
+						check_range_bounds = no
+						add_character_role = character_role_representative
+						save_scope_as = new_representative
+					}
+				}
+				else = {
+					if = {
+						limit = { is_a_democracy = no }
+						create_character = {
+							role = character_role_representative
+							interest_group = owner.ruler.interest_group
+							culture = scope:colonial_culture_in_question
+							on_created = {
+								set_variable = { name = representative_term years = 10 }
+								add_character_role = politician
+							}
+							save_scope_as = new_representative
+						}
+					}
+					else = {
+						create_character = {
+							role = character_role_representative
+							culture = scope:colonial_culture_in_question
+							on_created = {
+								set_variable = { name = representative_term years = 10 }
+								add_character_role = politician
+							}
+							save_scope_as = new_representative
+						}
+					}
+				}
+				scope:new_representative ?= {
+					set_home_state = scope:colonial_capital
+				}
+			}
+		}
+	}
+	remove_variable = state_in_question
 
 }
