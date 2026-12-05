@@ -1,0 +1,315 @@
+﻿establish_protectorate = {
+	kind = directed
+	cost = 0
+
+	icon = "gfx/interface/icons/lens_toolbar_icons/protectorate.dds"
+
+	flags = {
+		exclude_from_make_this_work
+		is_one_time
+	}
+
+	usage_limit = once_per_treaty
+
+	mutual_exclusions = {
+		alliance
+		defensive_pact
+		guarantee_independence
+		establish_tributary
+	}
+
+	maintenance_paid_by = source_country
+
+	visible = {
+		is_not_revolutionary_or_decentralised = yes
+		is_sufficiently_independent = yes
+	}
+	
+	possible = {
+		
+		has_diplomatic_relevance = scope:other_country
+		
+		is_at_war = no
+		scope:other_country = { 
+			is_at_war = no
+			NOT = { is_diplomatic_play_enemy_of = ROOT }
+		}
+		
+		scope:other_country = { 
+			is_power_bloc_leader = no
+		}
+		
+		custom_tooltip = {
+			text = has_same_gov_type_tt
+			OR = {
+				AND = { is_a_democracy = yes scope:other_country = { is_a_democracy = yes } }
+				AND = { is_a_communist_government = yes scope:other_country = { is_a_communist_government = yes } }
+				AND = { is_a_nationalist_government = yes scope:other_country = { is_a_nationalist_government = yes } }
+				AND = { is_a_theocratic_government = yes scope:other_country = { is_a_theocratic_government = yes } }
+			}
+		}
+		
+		custom_tooltip = {
+			text = DIPLO_ACTION_MARKET_CONNECTION_REQUIRED
+			OR = {	
+				AND = {
+					market ?= { has_port_country = yes }
+					scope:other_country.market ?= { has_port_country = yes }
+				}
+				scope:actor.market ?= {
+					any_scope_country = {
+						is_adjacent_to_country = root
+					}
+				}
+			}
+		}
+		
+	}
+	
+	requirement_to_maintain = {
+		trigger = {
+			trigger_if = {
+				limit = {
+					exists = scope:is_treaty_active
+				}
+				scope:source_country = {
+					is_subject_of = scope:target_country
+				}
+			}
+		}
+	}
+
+	can_ratify = {
+		custom_tooltip = {
+			text = ESTABLISH_SUBJECT_REQUIREMENT_NO_GUARANTEE_INDEPENDENCE
+			scope:treaty ?= {
+				NOT = {
+					any_scope_article_option = {
+						has_type = guarantee_independence
+					}
+				}
+			}
+		}
+		scope:source_country = {
+			is_subject = no
+			NOT = { is_diplomatic_play_enemy_of = scope:target_country }
+			custom_tooltip = {
+				text = ESTABLISH_PROTECTORATE_REQUIREMENT_CAN_BE_SUBJUGATED
+				modifier:country_cannot_be_subjugated_bool ?= no
+			}
+		}
+		scope:target_country = {
+			can_have_as_subject = {
+				who = scope:source_country
+				type = subject_type_protectorate
+			}
+		}
+	}
+
+	on_entry_into_force = {
+		scope:article_options.target_country = {
+			create_diplomatic_pact = {
+				country = scope:article_options.source_country
+				type = protectorate
+			}
+			acquire_subject_through_treaty = { SUBJECT = scope:article_options.source_country }
+		}
+	}
+
+	on_withdrawal = {}
+	on_break = {}
+
+	ai = {
+		treaty_categories = {
+			expansion
+		}
+
+		evaluation_chance = {
+			value = 0
+
+			if = {
+				limit = {
+					is_subject = no
+					OR = {
+						country_rank >= rank_value:great_power
+						is_power_bloc_leader = yes
+					}
+				}
+				add = 0.02
+
+				if = {
+					limit = {
+						is_power_bloc_leader = yes
+						power_bloc ?= {
+							has_identity = identity:identity_sovereign_empire
+						}
+					}
+					multiply = 2
+				}
+			}
+		}
+
+		proposal_weight = {
+			value = 0
+
+			if = {
+				limit = {
+					scope:target_country ?= this
+					OR = {
+						has_je_protect_reason = { TARGET = scope:other_country }
+						ai_has_systemic_protect_reason = { TARGET = scope:other_country }
+					}
+				}
+				add = 1
+
+				if = {
+					limit = {
+						ai_is_regional_objective_subjugate_target = { TARGET = scope:other_country }
+					}
+					add = 2
+				}
+			}
+		}
+
+		article_ai_usage = {
+			request
+		}
+
+		inherent_accept_score = {
+			value = 0
+
+			if = {
+				limit = {
+					OR = {
+						NOT = { exists = scope:is_treaty_active }
+						exists = scope:is_renegotiation
+					}
+					scope:source_country ?= this
+				}
+
+				scope:target_country = {
+					save_temporary_scope_as = actor
+					save_temporary_scope_as = target
+				}
+
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
+					value = -200
+				}
+
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_BECOME_PROTECTORATE"
+					value = scope:target_country.ai_become_subject_value:root
+				}
+
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_INFAMY"
+					value = scope:target_country.infamy
+					multiply = scope:target_country.infamy
+					multiply = -0.05
+				}
+
+				if = {
+					limit = {
+						scope:target_country = {
+							has_variable = recently_acquired_treaty_subject
+						}
+					}
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_RECENTLY_ACQUIRED_SUBJECT"
+						value = scope:target_country.var:recently_acquired_treaty_subject
+						multiply = -50
+					}
+				}
+
+				if = {
+					limit = {
+						scope:target_country = {
+							is_power_bloc_leader = yes
+							power_bloc ?= {
+								has_identity = identity:identity_sovereign_empire
+							}
+						}
+					}
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_FROM_IDENTITY"
+						value = -25
+					}
+				}
+
+				if = {
+					limit = {
+						any_diplomatically_relevant_country = {
+							NOT = { this = scope:target_country }
+							save_temporary_scope_as = protectorate_threat
+							"scope:target_country.ai_army_comparison(scope:protectorate_threat)" > 0
+							ai_is_threatening_neighbor = { TARGET = root }
+							NOT = {
+								root = {
+									has_powerful_protectors = { ACTOR_SCOPE = scope:protectorate_threat }
+								}
+							}
+						}
+						can_be_reached_by_target_country_to_protect = { TARGET_COUNTRY = scope:target_country }
+					}
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_ARMY_STRENGTH"
+						value = "scope:target_country.ai_army_comparison(root)"
+						multiply = 25
+						min = 50
+						max = 200
+					}
+				}
+			}
+			else_if = {
+				limit = {
+					OR = {
+						NOT = { exists = scope:is_treaty_active }
+						exists = scope:is_renegotiation
+					}
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_GAIN_PROTECTORATE"
+					value = scope:source_country.ai_subject_value:root
+
+					if = {
+						limit = {
+							can_reach_target_country_to_subjugate = { TARGET_COUNTRY = scope:source_country }
+							NOR = {
+								has_attitude = {
+									who = scope:source_country
+									attitude = protective
+								}
+								has_attitude = {
+									who = scope:source_country
+									attitude = domineering
+								}
+							}
+						}
+						add = {
+							value = 25
+
+							add = {
+								value = scope:source_country.gdp
+								divide = 200000
+								max = 25
+							}
+
+							if = {
+								limit = {
+									NOT = { has_strategic_adjacency = scope:source_country }
+								}
+								multiply = 0.5
+							}
+						}
+					}
+				}
+
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_INFAMY_GAIN"
+					value = treaty_overlord_infamy_gain_acceptance
+				}
+			}
+		}
+	}
+}
