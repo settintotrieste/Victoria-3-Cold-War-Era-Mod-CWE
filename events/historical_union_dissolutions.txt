@@ -3776,3 +3776,313 @@ historical_union_dissolution.21 = {
     }
 
 }
+
+#Partition India
+historical_union_dissolution.22 = {
+	type = country_event
+	hidden = yes
+	
+	trigger = {
+	
+		#Triggered by event
+		
+	}
+	
+	immediate = {
+		
+		#Partition of India
+		c:HND ?= {
+		
+			#Kashmir
+			if = {
+				limit = { exists = c:KAS }
+				every_scope_state = {
+					limit = {
+						OR = { 
+							state_region = { is_homeland = cu:kashmiri }
+							state_region = s:STATE_TIANSHAN
+						}
+					}
+					set_state_owner = c:KAS
+					set_state_type = incorporated
+				}
+				hidden_effect = {
+					set_secret_goal = {
+						country = c:KAS
+						secret_goal = conquer
+					}
+				}
+			}
+		
+			#Release Pakistan
+			if = {
+				limit = { 
+					NOT = { exists = c:PAK }
+					any_scope_state = {
+						state_region = s:STATE_PUNJAB
+					}
+				}
+				create_country = {
+					tag = PAK
+					origin = ROOT
+					state = s:STATE_PUNJAB.region_state:HND
+					on_created = {
+						
+						effect_starting_politics_constitutional_monarchy = yes
+						effect_starting_politics_democratic = yes
+						effect_starting_politics_constitutional_federal_state = yes
+						
+						active_law:lawgroup_governance_principles ?= {
+							add_amendment = {
+								type = amendment_subsidiary_monarchy
+								sponsor = PREV.ig:ig_landowners
+							}
+						}
+						
+						if = {
+							limit = { 
+								game_date >= 1945.1.1
+								game_date < 1955.1.1
+							}
+							create_character = {
+								first_name = "liaquat_ali_khan_first_name"
+								last_name = "liaquat_ali_khan_last_name"
+								ruler = yes ig_leader = yes historical = yes
+								birth_date = 1895.10.1
+								interest_group = ig_rural_folk
+								ideology = ideology_democratic
+								culture = cu:panjabi
+								religion = rel:sunni
+								traits = {
+									charismatic
+									direct
+									brave
+								}
+								on_created = { set_variable = liaquat_ali_khan }
+							}
+						}
+						
+						# Set diplomatic recognition
+						set_country_type = unrecognized
+						
+					}
+				}
+				if = {
+					limit = { exists = c:PAK }
+					every_scope_state = {
+						limit = {
+							state_region = { is_homeland = cu:pakistani }
+						}
+						set_state_owner = c:PAK
+						set_state_type = incorporated
+					}
+					if = {
+						limit = {
+							NOT = { exists = c:BNG }
+							has_state_in_state_region = STATE_EAST_BENGAL
+						}
+						create_country = {
+							tag = BNG
+							origin = ROOT
+							state = s:STATE_EAST_BENGAL.region_state:HND
+							on_created = {
+								
+								effect_starting_politics_constitutional_monarchy = yes
+								effect_starting_politics_democratic = yes
+								effect_starting_politics_constitutional_unitary_state = yes
+								
+								if = {
+									limit = { 
+										game_date >= 1945.1.1
+										game_date < 1955.1.1
+									}
+									create_character = {
+										first_name = "Nurul_Amin_first_name"
+										last_name = "Nurul_Amin_last_name"
+										ruler = yes ig_leader = yes historical = yes
+										birth_date = 1893.7.15
+										interest_group = ig_intelligentsia
+										ideology = ideology_moderate
+										culture = cu:pakistani
+										religion = rel:sunni
+										traits = {
+											reserved
+											pious
+											tactful
+										}
+										on_created = {
+											set_variable = Nurul_Amin
+										}
+									}
+								}
+								
+								# Set diplomatic recognition
+								set_country_type = unrecognized
+								
+							}
+						}
+						every_scope_state = {
+							limit = {
+								state_region = s:STATE_EAST_BENGAL
+							}
+							set_state_owner = c:BNG
+							set_state_type = incorporated
+						}
+						c:PAK ?= {
+							create_diplomatic_pact = {
+								country = c:BNG
+								type = special_administrative_region
+							}
+							create_diplomatic_pact = {
+								country = c:BNG
+								type = legal_union
+							}
+							create_diplomatic_pact = {
+								country = c:BNG
+								type = currency_union
+							}
+						}
+					}
+					if = {
+						limit = { c:PAK = { has_state_in_state_region = STATE_SINDH } }
+						c:PAK = {
+							s:STATE_SINDH = {
+								set_owner_of_provinces = {
+									country = c:HND
+									provinces = { x105356 }
+								}
+							}
+						}
+					}
+					if = {
+						limit = { is_subject_type = subject_type_personal_union }
+						overlord ?= {
+							create_diplomatic_pact = {
+								country = c:PAK
+								type = personal_union
+							}
+							create_diplomatic_pact = {
+								country = c:PAK
+								type = legal_union
+							}
+							create_diplomatic_pact = {
+								country = c:PAK
+								type = currency_union
+							}
+						}
+					}
+					hidden_effect = {
+						set_mutual_secret_goal = {
+							country = c:PAK
+							secret_goal = antagonize
+						}
+					}
+					if = {
+						limit = { exists = c:KAS }
+						c:PAK = {
+							hidden_effect = {
+								set_secret_goal = {
+									country = c:KAS
+									secret_goal = conquer
+								}
+							}
+						}
+					}
+				}
+			}
+			
+			#Hyderabad
+			if = {
+				limit = { exists = c:HYD }
+				hidden_effect = {
+					set_secret_goal = {
+						country = c:HYD
+						secret_goal = conquer
+					}
+				}
+			}
+			
+			#Transfer Satellite states
+			if = {
+				limit = { 
+					exists = c:NEP
+					c:NEP = {
+						is_direct_subject_of = ROOT
+						is_subject_type = subject_type_satellite
+					}
+				}
+				c:NEP = { hidden_effect = { make_independent = yes } }
+				c:HND = {
+					create_diplomatic_pact = {
+						country = c:NEP
+						type = satellite
+					}
+				}
+			}
+			if = {
+				limit = { 
+					exists = c:BHU
+					c:BHU = {
+						is_direct_subject_of = ROOT
+						is_subject_type = subject_type_satellite
+					}
+				}
+				c:BHU = { hidden_effect = { make_independent = yes } }
+				c:HND = {
+					create_diplomatic_pact = {
+						country = c:BHU
+						type = satellite
+					}
+				}
+			}
+			if = {
+				limit = { 
+					exists = c:SIK
+					c:SIK = {
+						is_direct_subject_of = ROOT
+						OR = { 
+							is_subject_type = subject_type_satellite
+							is_subject_type = subject_type_puppet
+						}
+					}
+				}
+				c:SIK = { hidden_effect = { make_independent = yes } }
+				c:HND = {
+					create_diplomatic_pact = {
+						country = c:SIK
+						type = satellite
+					}
+				}
+			}
+			
+		}
+		
+		#End SOI
+		if = {
+			limit = { 
+				exists = c:AFG
+				c:AFG = {
+					OR = { 
+						has_diplomatic_pact = { who = ROOT type = protectorate is_initiator = no }
+						is_direct_subject_of = ROOT
+					}
+				}
+			}
+			c:AFG = { hidden_effect = { make_independent = yes } }
+		}
+		if = {
+			limit = { 
+				exists = c:TIB
+				c:TIB = {
+					OR = { 
+						has_diplomatic_pact = { who = ROOT type = protectorate is_initiator = no }
+						is_direct_subject_of = ROOT
+					}
+				}
+			}
+			c:TIB = { hidden_effect = { make_independent = yes } }
+		}
+		
+	}
+	
+}
