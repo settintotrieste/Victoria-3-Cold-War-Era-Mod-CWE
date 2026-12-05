@@ -3793,6 +3793,14 @@ historical_union_dissolution.22 = {
 		#Partition of India
 		c:HND ?= {
 		
+			#Incorporate all states
+			every_scope_state = {
+				limit = {
+					state_region = { is_homeland_of_country_cultures = c:HND }
+				}
+				set_state_type = incorporated
+			}
+			
 			#Kashmir
 			if = {
 				limit = { exists = c:KAS }
@@ -3819,52 +3827,62 @@ historical_union_dissolution.22 = {
 				limit = { 
 					NOT = { exists = c:PAK }
 					any_scope_state = {
-						state_region = s:STATE_PUNJAB
+						state_region ?= { is_homeland = cu:pakistani }
 					}
 				}
-				create_country = {
-					tag = PAK
-					origin = ROOT
-					state = s:STATE_PUNJAB.region_state:HND
-					on_created = {
-						
-						effect_starting_politics_constitutional_monarchy = yes
-						effect_starting_politics_democratic = yes
-						effect_starting_politics_constitutional_federal_state = yes
-						
-						active_law:lawgroup_governance_principles ?= {
-							add_amendment = {
-								type = amendment_subsidiary_monarchy
-								sponsor = PREV.ig:ig_landowners
-							}
-						}
-						
-						if = {
-							limit = { 
-								game_date >= 1945.1.1
-								game_date < 1955.1.1
-							}
-							create_character = {
-								first_name = "liaquat_ali_khan_first_name"
-								last_name = "liaquat_ali_khan_last_name"
-								ruler = yes ig_leader = yes historical = yes
-								birth_date = 1895.10.1
-								interest_group = ig_rural_folk
-								ideology = ideology_democratic
-								culture = cu:panjabi
-								religion = rel:sunni
-								traits = {
-									charismatic
-									direct
-									brave
+				ordered_scope_state = {
+					limit = { state_region ?= { is_homeland = cu:pakistani } }
+					order_by = state_population
+					position = 0
+					check_range_bounds = no
+					save_scope_as = PAK_capital_scope
+				}
+				if = {
+					limit = { exists = scope:PAK_capital_scope }
+					create_country = {
+						tag = PAK
+						origin = ROOT
+						state = scope:PAK_capital_scope
+						on_created = {
+							
+							effect_starting_politics_constitutional_monarchy = yes
+							effect_starting_politics_democratic = yes
+							effect_starting_politics_constitutional_federal_state = yes
+							
+							active_law:lawgroup_governance_principles ?= {
+								add_amendment = {
+									type = amendment_subsidiary_monarchy
+									sponsor = PREV.ig:ig_landowners
 								}
-								on_created = { set_variable = liaquat_ali_khan }
 							}
+							
+							if = {
+								limit = { 
+									game_date >= 1945.1.1
+									game_date < 1955.1.1
+								}
+								create_character = {
+									first_name = "liaquat_ali_khan_first_name"
+									last_name = "liaquat_ali_khan_last_name"
+									ruler = yes ig_leader = yes historical = yes
+									birth_date = 1895.10.1
+									interest_group = ig_rural_folk
+									ideology = ideology_democratic
+									culture = cu:panjabi
+									religion = rel:sunni
+									traits = {
+										charismatic
+										direct
+										brave
+									}
+									on_created = { set_variable = liaquat_ali_khan }
+								}
+							}
+							
+							# Set diplomatic recognition
+							set_country_type = unrecognized
+							
 						}
-						
-						# Set diplomatic recognition
-						set_country_type = unrecognized
-						
 					}
 				}
 				if = {

@@ -2441,10 +2441,10 @@ revolution_system.29 = {
 		
 		#Get integrated into Overlord
 		if = {
-			limit = { has_journal_entry = je_subsidiary_monarchy }
+			limit = { scope:overlord_country ?= { has_journal_entry = je_subsidiary_monarchy } }
 			random_scope_character = {
 				limit = { 
-					is_ruler_of_own_country = no 
+					NOT = { has_role = character_role_monarch }
 					has_role_of_type = politician 
 				}
 				set_character_as_ruler = yes
@@ -2462,7 +2462,7 @@ revolution_system.29 = {
 		ai_chance = {
 			base = 90
 			modifier = { 
-				trigger = { liberty_desire >= 50 } 
+				trigger = { liberty_desire >= 75 } 
 				add = -100 
 			}
 		}
@@ -2478,8 +2478,17 @@ revolution_system.29 = {
 		
 		ai_chance = {
 			base = 10
-			modifier = { 
-				trigger = { liberty_desire < 50 } 
+			modifier = {
+				trigger = {
+					OR = {
+						liberty_desire < 75
+						AND = {
+							historical_railroading_active = yes
+							exists = c:HND
+							is_subject_of = c:HND
+						}
+					}
+				}
 				add = -100 
 			}
 		}
@@ -2515,6 +2524,12 @@ revolution_system.30 = {
 		
 		scope:princely_state.ruler ?= { save_scope_as = princely_state_ruler }
 		
+	}
+	
+	cancellation_trigger = {
+		scope:overlord_country ?= {
+			is_diplomatic_play_enemy_of = scope:princely_state
+		}
 	}
 	
 	option = {
@@ -2560,10 +2575,14 @@ revolution_system.30 = {
 		
 		ai_chance = { 
 			base = 50
-			modifier = { 
+			modifier = {
 				trigger = {
-					ruler ?= { character_is_autocratic = yes }
-				} 
+					OR = { 
+						ruler ?= { character_is_autocratic = yes }
+						c:HND ?= this
+						c:BIC ?= this
+					}
+				}
 				add = -100 
 			}
 		}
