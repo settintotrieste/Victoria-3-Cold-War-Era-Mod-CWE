@@ -3962,8 +3962,10 @@ historical_union_dissolution.22 = {
 						}
 					}
 					if = {
-						limit = { c:PAK = { has_state_in_state_region = STATE_SINDH } }
-						c:PAK = {
+						limit = { 
+							p:x105356.owner = { THIS = c:PAK }
+						}
+						c:PAK ?= {
 							s:STATE_SINDH = {
 								set_owner_of_provinces = {
 									country = c:HND
@@ -4006,6 +4008,42 @@ historical_union_dissolution.22 = {
 							}
 						}
 					}
+					
+					#Transfer any outstanding princely states
+					every_country = {
+						limit = {
+							is_a_devolved_monarchy_gov = yes
+							is_subject_of = c:HND
+							capital.state_region ?= { is_homeland = cu:pakistani }
+						}
+						save_scope_as = THIS_princely_state
+						c:PAK ?= { transfer_subject = scope:THIS_princely_state }
+						every_diplomatic_play = {
+							limit = {
+								is_diplomatic_play_type = dp_independence
+								is_diplomatic_play_participant = c:HND
+								is_diplomatic_play_participant = scope:THIS_princely_state
+							}
+							end_play = yes
+						}
+					}
+					
+					#Force Unification
+					c:PAK ?= {
+						custom_tooltip = {
+							text = demand_annexation_of_princely_states.tt
+							save_scope_as = overlord_country
+							every_subject_or_below = {
+								limit = { 
+									is_a_devolved_monarchy_gov = yes
+									NOT = { has_war_with = ROOT }
+								}
+								save_scope_as = princely_state
+								trigger_event = { id = revolution_system.29 }
+							}
+						}
+					}
+					
 				}
 			}
 			
