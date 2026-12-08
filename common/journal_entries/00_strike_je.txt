@@ -10,7 +10,7 @@ je_strike = {
 		}
 		ig:ig_trade_unions ?= {
 			ig_counts_as_marginal = no
-			ig_clout >= 0.2
+			ig_clout >= 0.1
 		}
 		ig:ig_industrialists ?= {
 			ig_counts_as_marginal = no
@@ -22,21 +22,39 @@ je_strike = {
 		#No strikes during wars
 		is_at_war = no
 	
+		#Trade Unions are angry
 		ig:ig_trade_unions ?= {
 			is_in_government = no
 			ig_approval < 0
 		}
+		
+		#Reasons for workers to get angry
 		OR = {
-			institution_investment_level = {
-				institution = institution_workplace_safety
-				value < 3
+			
+			#Low National Wealth
+			average_sol < 10
+			
+			#Economy is bad
+			is_default = yes
+			
+			#Enacting worker unfriendly laws
+			AND = {
+				enacting_any_law = yes
+				trigger_if = {
+					limit = { exists = currently_enacting_law }
+					ig:ig_trade_unions ?= {
+						law_enactment_stance = {
+							law = owner.currently_enacting_law.type
+							value < neutral
+						}
+					}
+				}
+				enacting_bad_workers_rights_law = yes
 			}
-			institution_investment_level = {
-				institution = institution_social_security
-				value < 3
-			}
+			
 		}
-		# we should probably simplfy this
+
+		#Have Many Angry Industrial Workers
 		trigger_if = {
 			limit = { has_law_or_variant = law_type:law_restricted_trade_unions }
 			any_scope_state = {
@@ -61,7 +79,6 @@ je_strike = {
 					OR = {
 						pop_employment_building_group = bg_manufacturing
 						pop_employment_building_group = bg_mining
-						pop_employment_building_group = bg_logging
 						pop_employment_building_group = bg_infrastructure
 					}
 				}
@@ -90,12 +107,12 @@ je_strike = {
 					OR = {
 						pop_employment_building_group = bg_manufacturing
 						pop_employment_building_group = bg_mining
-						pop_employment_building_group = bg_logging
 						pop_employment_building_group = bg_infrastructure
 					}
 				}
 			}
 		}
+		
 	}
 
 	immediate = {
@@ -106,6 +123,7 @@ je_strike = {
 		}
 	}
 
+	#Promises Kept
 	outcome = {
 		header = je_standard_completion_header
 		effect_header = je_standard_on_completion_header
@@ -116,26 +134,68 @@ je_strike = {
 		}
 		effect = {
 			custom_tooltip = je_end_strike_tt
-			if = {
-				limit = {
-					has_variable = strike_negotiator
-				}
-				trigger_event = {
-					id = strike.8 # strikers appeased
-				}
+			trigger_event = {
+				id = strike.8 # strikers appeased
 			}
-			else_if = {
-				limit = {
-					has_variable = strike_breaker
-				}
-				trigger_event = {
-					id = strike.9 # strikers crushed
-				}
+		}
+	}
+	
+	#Strike Crushed
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_standard_completion_conclusion_desc
+		color = "gold_positive"
+		trigger = {
+			any_scope_state = {
+				is_incorporated = yes
+				has_decree = decree_violent_suppression
+				count = all
+			}
+		}
+		effect = {
+			custom_tooltip = je_end_strike_tt
+			trigger_event = {
+				id = strike.9 # strikers crushed
 			}
 		}
 	}
 
-
+	#Strike Fizzles Out
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_standard_completion_conclusion_desc
+		color = "gold_positive"
+		trigger = {
+			OR = {
+				ig:ig_trade_unions ?= {
+					OR = { 
+						is_in_government = yes
+						ig_approval > 0
+					}
+				}
+				any_scope_state = {
+					is_incorporated = yes
+					radical_fraction = {
+						value < 0.05
+						pop_type = laborers
+					}
+					radical_fraction = {
+						value < 0.05
+						pop_type = machinists
+					}
+					count = all
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = {
+				text = je_end_strike_tt
+				strike_end_effect = yes
+			}
+		}
+	}
 
 	on_monthly_pulse = {
 		effect = {
@@ -190,7 +250,10 @@ je_strike = {
 		conclusion_desc = je_standard_failure_conclusion_desc
 		flags = { hidden invalid_outcome }
 		trigger = {
-			has_law_or_variant = law_type:law_trade_unions_banned
+			OR = {
+				has_law_or_variant = law_type:law_trade_unions_banned 
+				has_law_or_variant = law_type:law_state_trade_unions
+			}
 		}
 		effect = {
 			custom_tooltip = {
@@ -199,8 +262,6 @@ je_strike = {
 			}
 		}
 	}
-
-
 
 	weight = 100
 	should_be_pinned_by_default_uninvolved_or_context = yes
