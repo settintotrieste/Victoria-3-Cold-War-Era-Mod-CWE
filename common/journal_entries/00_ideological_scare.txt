@@ -1,0 +1,679 @@
+je_ideological_scare = {
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	group = je_group_crises
+
+	scripted_button = je_cwe_ideological_scare_public_inquiry_button
+	
+	possible = {
+		
+		#Timer
+		NOT = { has_variable = je_ideological_scare_cooldown }
+		
+		#Has unregulated press
+		has_law_or_variant = law_type:law_full_free_speech
+		
+		#Has hostile ideologically different rivals
+		num_rivals > 0
+		any_rival_country = {
+			has_diplomatic_pact = { who = ROOT type = conduct_hostile_espionage is_initiator = yes }
+			OR = {
+				AND = {
+					has_law_or_variant = law_type:law_HOS_communist_leader
+					ROOT = { NOT = { has_law_or_variant = law_type:law_HOS_communist_leader } }
+					ROOT = {
+						any_interest_group = {
+							is_in_government = no
+							ig_counts_as_marginal = no
+							law_stance = {
+								law = law_type:law_HOS_communist_leader
+								value > neutral
+							}
+							NOT = { has_modifier = ig_clout_boosted_scare }
+							save_temporary_scope_as = ROOT_IG_scope
+							owner ?= {
+								any_scope_character = {
+									has_role = character_role_agitator
+									interest_group ?= { is_same_interest_group_type = scope:ROOT_IG_scope }
+									character_is_peaceful = no
+								}
+							}
+						}
+					}
+				}
+				AND = {
+					has_law_or_variant = law_type:law_HOS_nationalist_leader
+					ROOT = { NOT = { has_law_or_variant = law_type:law_HOS_nationalist_leader } }
+					ROOT = {
+						any_interest_group = {
+							is_in_government = no
+							ig_counts_as_marginal = no
+							law_stance = {
+								law = law_type:law_HOS_nationalist_leader
+								value > neutral
+							}
+							NOT = { has_modifier = ig_clout_boosted_scare }
+							save_temporary_scope_as = ROOT_IG_scope
+							owner ?= {
+								any_scope_character = {
+									has_role = character_role_agitator
+									interest_group ?= { is_same_interest_group_type = scope:ROOT_IG_scope }
+									character_is_peaceful = no
+								}
+							}
+						}
+					}
+				}
+				AND = {
+					has_law_or_variant = law_type:law_HOS_religious_leader
+					ROOT = { NOT = { has_law_or_variant = law_type:law_HOS_religious_leader } }
+					ROOT = {
+						any_interest_group = {
+							is_in_government = no
+							ig_counts_as_marginal = no
+							law_stance = {
+								law = law_type:law_HOS_religious_leader
+								value > neutral
+							}
+							NOT = { has_modifier = ig_clout_boosted_scare }
+							save_temporary_scope_as = ROOT_IG_scope
+							owner ?= {
+								any_scope_character = {
+									has_role = character_role_agitator
+									interest_group ?= { is_same_interest_group_type = scope:ROOT_IG_scope }
+									character_is_peaceful = no
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		
+	}
+
+	immediate = {
+		
+		#Mark source of paranoia
+		random_rival_country = {
+			limit = {
+				has_diplomatic_pact = { who = ROOT type = conduct_hostile_espionage is_initiator = yes }
+				OR = {
+					AND = {
+						has_law_or_variant = law_type:law_HOS_communist_leader
+						ROOT = { NOT = { has_law_or_variant = law_type:law_HOS_communist_leader } }
+						ROOT = {
+							any_interest_group = {
+								is_in_government = no
+								ig_counts_as_marginal = no
+								law_stance = {
+									law = law_type:law_HOS_communist_leader
+									value > neutral
+								}
+								NOT = { has_modifier = ig_clout_boosted_scare }
+								save_temporary_scope_as = ROOT_IG_scope
+								owner ?= {
+									any_scope_character = {
+										OR = {
+											has_role_of_type = politician
+											has_role = character_role_agitator
+										}
+										interest_group ?= { is_same_interest_group_type = scope:ROOT_IG_scope }
+										character_is_peaceful = no
+									}
+								}
+							}
+						}
+					}
+					AND = {
+						has_law_or_variant = law_type:law_HOS_nationalist_leader
+						ROOT = { NOT = { has_law_or_variant = law_type:law_HOS_nationalist_leader } }
+						ROOT = {
+							any_interest_group = {
+								is_in_government = no
+								ig_counts_as_marginal = no
+								law_stance = {
+									law = law_type:law_HOS_nationalist_leader
+									value > neutral
+								}
+								NOT = { has_modifier = ig_clout_boosted_scare }
+								save_temporary_scope_as = ROOT_IG_scope
+								owner ?= {
+									any_scope_character = {
+										OR = {
+											has_role_of_type = politician
+											has_role = character_role_agitator
+										}
+										interest_group ?= { is_same_interest_group_type = scope:ROOT_IG_scope }
+										character_is_peaceful = no
+									}
+								}
+							}
+						}
+					}
+					AND = {
+						has_law_or_variant = law_type:law_HOS_religious_leader
+						ROOT = { NOT = { has_law_or_variant = law_type:law_HOS_religious_leader } }
+						ROOT = {
+							any_interest_group = {
+								is_in_government = no
+								ig_counts_as_marginal = no
+								law_stance = {
+									law = law_type:law_HOS_religious_leader
+									value > neutral
+								}
+								NOT = { has_modifier = ig_clout_boosted_scare }
+								save_temporary_scope_as = ROOT_IG_scope
+								owner ?= {
+									any_scope_character = {
+										OR = {
+											has_role_of_type = politician
+											has_role = character_role_agitator
+										}
+										interest_group ?= { is_same_interest_group_type = scope:ROOT_IG_scope }
+										character_is_peaceful = no
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+			save_scope_as = ideological_boogyman_country
+			ruler.interest_group ?= { 
+				save_scope_as = ideological_boogyman_IG_type
+				if = {
+					limit = {
+						law_stance = {
+							law = law_type:law_HOS_communist_leader
+							value > neutral
+						}
+					}
+					owner ?= { ROOT = { set_variable = communist_boogyman_IG_type } }
+				}
+				else_if = {
+					limit = {
+						law_stance = {
+							law = law_type:law_HOS_nationalist_leader
+							value > neutral
+						}
+					}
+					owner ?= { ROOT = { set_variable = nationalist_boogyman_IG_type } }
+				}
+				else_if = {
+					limit = {
+						law_stance = {
+							law = law_type:law_HOS_religious_leader
+							value > neutral
+						}
+					}
+					owner ?= { ROOT = { set_variable = religious_boogyman_IG_type } }
+				}
+			}
+		}
+		
+		#Mark target IG
+		random_interest_group = {
+			limit = { is_same_interest_group_type = scope:ideological_boogyman_IG_type }
+			save_scope_as = ideological_boogyman_IG
+		}
+		
+		#Mark witchhunt leader
+		random_scope_character = {
+			limit = { 
+				has_role = character_role_agitator
+				interest_group ?= { NOT = { is_same_interest_group_type = scope:ideological_boogyman_IG } }
+				character_is_peaceful = no
+				trigger_if = {
+					limit = { owner ?= { has_variable = communist_boogyman_IG_type } }
+					interest_group ?= {
+						law_stance = {
+							law = law_type:law_HOS_communist_leader
+							value < neutral
+						}
+					}
+				}
+				trigger_else_if = {
+					limit = { owner ?= { has_variable = nationalist_boogyman_IG_type } }
+					interest_group ?= {
+						law_stance = {
+							law = law_type:law_HOS_nationalist_leader
+							value < neutral
+						}
+					}
+				}
+				trigger_else_if = {
+					limit = { owner ?= { has_variable = religious_boogyman_IG_type } }
+					interest_group ?= {
+						law_stance = {
+							law = law_type:law_HOS_religious_leader
+							value < neutral
+						}
+					}
+				}
+			}
+			order_by = prominence
+			position = 0
+			check_range_bounds = no
+			save_scope_as = witch_hunter_character
+			add_modifier = {
+				name = character_witch_hunter
+				years = 5
+			}
+		}
+		
+		#Mark witchhunt target
+		every_interest_group = {
+			remove_variable = ideological_scare_target_IG
+		}
+		scope:ideological_boogyman_IG ?= {
+			set_variable = ideological_scare_target_IG
+		}
+		
+		#Set paranoia duration - default is 1 year
+		set_variable = {
+			name = ideological_scare_current_duration
+			value = 0
+		}
+		set_variable = {
+			name = ideological_scare_max_duration
+			value = 12
+		}
+		
+		#Set paranoia level
+		set_variable = {
+			name = cwe_ideological_scare_alarm
+			value = 0
+		}
+		every_scope_character = {
+			limit = {
+				OR = {
+					has_role_of_type = politician
+					has_role = character_role_agitator
+				}
+				interest_group ?= { is_same_interest_group_type = scope:ideological_boogyman_IG }
+			}
+			owner ?= {
+				change_variable = {
+					name = cwe_ideological_scare_alarm
+					add = 1
+					min = 0
+					max = 10
+				}
+			}
+		}
+		
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = communist_scare.tt
+				trigger = { has_variable = communist_boogyman_IG_type }
+			}
+			triggered_desc = {
+				desc = nationalist_scare.tt
+				trigger = { has_variable = nationalist_boogyman_IG_type }
+			}
+			triggered_desc = {
+				desc = religious_scare.tt
+				trigger = { has_variable = religious_boogyman_IG_type }
+			}
+		}
+	}
+	
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = { has_variable = ideological_scare_current_duration }
+				change_variable = {
+					name = ideological_scare_current_duration
+					add = 1
+				}
+			}
+			if = {
+				limit = { 
+					has_variable = cwe_ideological_scare_alarm
+				}
+				set_variable = {
+					name = cwe_ideological_scare_alarm
+					value = 0
+				}
+				set_variable = {
+					name = cwe_ideological_scare_alarm_character_count
+					value = 0
+				}
+				every_scope_character = {
+					limit = {
+						OR = {
+							has_role_of_type = politician
+							has_role = character_role_agitator
+							has_role = character_role_prisoner
+						}
+						interest_group ?= { is_same_interest_group_type = scope:ideological_boogyman_IG }
+					}
+					if = {
+						limit = {
+							NOR = { 
+								has_modifier = character_discredited
+								has_modifier = indicted_character
+								has_modifier = convicted_character
+							}
+						}
+						owner ?= {
+							change_variable = {
+								name = cwe_ideological_scare_alarm
+								add = 1
+							}
+						}
+					}
+					owner ?= {
+						change_variable = {
+							name = cwe_ideological_scare_alarm_character_count
+							add = 1
+						}
+					}
+				}
+				if = {
+					limit = { root.var:cwe_ideological_scare_alarm_character_count > 0 }
+					change_variable = {
+						name = cwe_ideological_scare_alarm
+						divide = root.var:cwe_ideological_scare_alarm_character_count
+					}
+				}
+				else = {
+					set_variable = {
+						name = cwe_ideological_scare_alarm
+						value = 0
+					}
+				}
+				set_variable = {
+					name = cwe_ideological_scare_alarm_display
+					value = root.var:cwe_ideological_scare_alarm
+				}
+				change_variable = {
+					name = cwe_ideological_scare_alarm_display
+					multiply = 100
+				}
+			}
+		}
+	}
+	
+	#Timeout - Victory
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_standard_completion_conclusion_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = je_ideological_scare_timeout.tt
+				root.var:ideological_scare_current_duration >= root.var:ideological_scare_max_duration
+			}
+			OR = {
+				scope:ideological_boogyman_IG ?= { ig_counts_as_marginal = yes }
+				custom_tooltip = {
+					text = je_ideological_scare_timeout_victory.tt
+					root.var:cwe_ideological_scare_alarm < 0.25
+				}
+				custom_tooltip = {
+					text = no_politician_is_ideological_boogyman_IG.tt
+					any_scope_character = {
+						OR = {
+							has_role_of_type = politician
+							has_role = character_role_agitator
+						}
+						interest_group ?= { NOT = { is_same_interest_group_type = scope:ideological_boogyman_IG } }
+						count = all
+					}
+				}
+			}
+		}
+		effect = {
+			
+			#Timer
+			set_variable = { 
+				name = je_ideological_scare_cooldown 
+				years = 5 
+			}
+			
+			#Promote Agitator
+			scope:witch_hunter_character ?= {
+				
+				#Fix agitator ideology
+				convert_agitator_ideology_to_IG_ideology = yes
+				
+				set_as_interest_group_leader = yes
+			
+			}
+			
+			#Suppress scare IG
+			scope:ideological_boogyman_IG ?= {
+				add_modifier = {
+					name = ig_clout_suppressed_scare
+					years = 10
+					is_decaying = yes
+				}
+			}
+			
+			#Lose relations with scare country
+			change_relations = {
+				country = scope:ideological_boogyman_country
+				value = -50
+			}
+			
+			#Domestic reaction
+			add_radicals = {
+				value = large_radicals
+				interest_group = scope:ideological_boogyman_IG
+			}
+			add_loyalists = {
+				value = large_radicals
+				interest_group = scope:witch_hunter_character.interest_group
+			}
+			
+			#Remove modifier
+			scope:ideological_boogyman_IG ?= {
+				remove_variable = ideological_scare_target_IG
+			}
+			remove_variable = ideological_scare_current_duration
+			remove_variable = ideological_scare_max_duration
+			remove_variable = cwe_ideological_scare_alarm
+			remove_variable = cwe_ideological_scare_alarm_character_count
+			remove_variable = cwe_ideological_scare_alarm_display
+			
+		}
+	}
+	
+	#Failure - Partial Failure
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_standard_failure_conclusion_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = je_ideological_scare_timeout.tt
+				root.var:ideological_scare_current_duration >= root.var:ideological_scare_max_duration
+			}
+			custom_tooltip = {
+				text = je_ideological_scare_timeout_defeat.tt
+				root.var:cwe_ideological_scare_alarm >= 0.25
+			}
+		}
+		effect = {
+			
+			#Domestic reaction
+			add_radicals = {
+				value = medium_radicals
+				interest_group = scope:witch_hunter_character.interest_group
+			}
+			scope:witch_hunter_character ?= {
+				interest_group ?= {
+					add_modifier = { 
+						name = ideological_scare_angry_IG 
+						years = 5 
+						is_decaying = yes 
+					}
+				}
+			}
+			
+		}
+	}
+	
+	#Failure - Complete Failure
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_standard_failure_conclusion_desc
+		color = "blue_negative"
+		trigger = {
+			OR = { 
+				scope:ideological_boogyman_IG ?= { is_in_government = yes }
+				custom_tooltip = {
+					text = ruler_is_ideological_boogyman_IG.tt
+					ruler.interest_group ?= { is_same_interest_group_type = scope:ideological_boogyman_IG }
+				}
+				is_subject_of = scope:ideological_boogyman_country
+				has_diplomatic_pact = { who = scope:ideological_boogyman_country type = dominate_politics is_initiator = no }
+				scope:witch_hunter_character ?= {
+					NOR = {
+						has_role_of_type = politician
+						has_role_of_type = general
+						has_role_of_type = admiral
+						has_role = character_role_agitator
+					}
+				}
+			}
+		}
+		effect = {
+			
+			#Boost scare IG
+			scope:ideological_boogyman_IG ?= {
+				add_modifier = {
+					name = ig_clout_boosted_scare
+					years = 10
+					is_decaying = yes
+				}
+			}
+			
+			#Boost relations with scare country
+			change_relations = {
+				country = scope:ideological_boogyman_country
+				value = 50
+			}
+			
+			#Timer
+			set_variable = { 
+				name = je_ideological_scare_cooldown 
+				years = 5 
+			}
+			
+			#Domestic reaction
+			add_radicals = {
+				value = very_large_radicals
+				interest_group = scope:witch_hunter_character.interest_group
+			}
+			
+			#Reset discredited characters
+			custom_tooltip = {
+				text = reset_discredited_characters.tt
+				every_scope_character = {
+					limit = { 
+						has_modifier = character_discredited
+						interest_group ?= { is_same_interest_group_type = scope:ideological_boogyman_IG }
+					}
+					remove_modifier = character_discredited
+				}
+			}
+			
+			#Removed modifier
+			custom_tooltip = {
+				text = witch_hunt_leader_discredited.tt
+				scope:witch_hunter_character ?= {
+					if = {
+						limit = { has_modifier = character_witch_hunter }
+						remove_modifier = character_witch_hunter
+					}
+					hidden_effect = {
+						if = {
+							limit = { has_modifier = character_discredited }
+							remove_modifier = character_discredited
+						}
+					}
+					add_modifier = { 
+						name = character_discredited 
+						years = 10 
+						is_decaying = yes 
+					}
+				}
+			}
+			scope:witch_hunter_character ?= {
+				interest_group ?= {
+					add_modifier = { 
+						name = ideological_scare_angry_IG 
+						years = 10 
+						is_decaying = yes 
+					}
+				}
+			}
+			scope:ideological_boogyman_IG ?= {
+				remove_variable = ideological_scare_target_IG
+			}
+			remove_variable = ideological_scare_current_duration
+			remove_variable = ideological_scare_max_duration
+			remove_variable = cwe_ideological_scare_alarm
+			remove_variable = cwe_ideological_scare_alarm_character_count
+			remove_variable = cwe_ideological_scare_alarm_display
+			
+		}
+	}
+	
+	#Invalidation
+	outcome = {
+		conclusion_desc = je_standard_failure_conclusion_desc
+		flags = { hidden invalid_outcome }
+		trigger = {
+			OR = { 
+				NOT = { exists = scope:witch_hunter_character }
+				NOT = { exists = scope:ideological_boogyman_country }
+				NOT = { exists = scope:ideological_boogyman_IG }
+			}
+		}
+		effect = {
+			
+			#Timer
+			set_variable = { 
+				name = je_ideological_scare_cooldown 
+				years = 5 
+			}
+			
+			#Removed modifier
+			scope:witch_hunter_character ?= {
+				if = {
+					limit = { has_modifier = character_witch_hunter }
+					remove_modifier = character_witch_hunter
+				}
+			}
+			remove_variable = ideological_scare_current_duration
+			remove_variable = ideological_scare_max_duration
+			remove_variable = cwe_ideological_scare_alarm
+			remove_variable = cwe_ideological_scare_alarm_character_count
+			remove_variable = cwe_ideological_scare_alarm_display
+			
+		}
+	}
+	
+	# zero or more blocks, each applying a static modifier while the Journal Entry is active with its effects multiplied by a script value
+	scaling_modifiers_while_active = {
+		modifier = ideological_scare_system_modifier
+		value = {
+			value = var:cwe_ideological_scare_alarm
+			min = 0
+		}
+	}
+
+	weight = 100
+	transferable = no
+	progressbar = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
