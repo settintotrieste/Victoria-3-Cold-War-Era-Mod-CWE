@@ -10185,3 +10185,98 @@ historical_domestic_unrest.105 = {
     }
 
 }
+
+# McCarthy hearings
+historical_domestic_unrest.106 = {
+    type = country_event
+
+    title = USA_McCarthy_hearings.t 							# Title of the event; ADD LOCALISATION
+    desc = USA_McCarthy_hearings.d 								# Description of the event; ADD LOCALISATION
+    #flavor = USA_McCarthy_hearings.f 							# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    event_image = { texture = "unspecific_ruler_speaking_to_people" }
+
+    icon = "gfx/interface/icons/invention_icons/anarchy.dds" 		# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 	# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {													# What triggers the event, if using other events or journal entries leave empty
+		
+		#Overlord conditions
+		c:USA ?= this											# Change TAG of the overlord ****
+		game_date >= 1950.2.9									# START DATE: Date colony became self governing ****
+		game_date < 1960.2.9									# END DATE: All historical events must not fire 10 years after the START DATE ****
+		
+		# Event has not been fired before
+		NOT = { has_variable = USA_McCarthy_hearings_hdu }			# CHANGE ****
+		
+		is_a_democracy = yes									# Correct gov types
+		is_sufficiently_independent = yes						# is_vassal = no		
+		is_at_war = no											# war = no
+		
+		#Cause of unrest
+		hidden_trigger = { has_journal_entry = je_ideological_scare }
+		exists = c:SOV
+		c:SOV ?= {
+			
+			is_a_communist_government = yes							# Correct gov types
+			is_sufficiently_independent = yes						# is_vassal = no		
+			is_at_war = no											# war = no
+			
+			has_diplomatic_pact = { who = ROOT type = conduct_hostile_espionage is_initiator = yes }
+			OR = {
+				country_rank > root.country_rank
+				has_diplomatic_pact = { who = ROOT type = rivalry is_initiator = yes }
+			}
+			is_not_a_diplomatic_ally = yes
+			
+		}
+		any_scope_character = {
+			has_role = character_role_agitator
+			has_variable = Joseph_McCarthy
+		}
+		
+    }
+	
+	immediate = {
+	
+		# Fire only once
+		set_variable = USA_McCarthy_hearings_hdu					# Change variable ****
+		
+	}
+    
+    option = {
+        name = historical_domestic_unrest.option.1					# Yes
+        highlighted_option = yes
+		
+		#Commence Witch Hunt
+		add_loyalists = {
+			strata = upper
+			value = very_large_radicals
+		}
+		hidden_effect = { add_journal_entry = { type = je_ideological_scare } }
+		
+		ai_chance = { 
+			base = 90 
+		}
+		
+    }
+	
+	option = {
+        name = historical_domestic_unrest.option.2					# No
+		default_option = yes
+		
+		#Major discontent
+		add_radicals = {
+			strata = upper
+			value = very_large_radicals
+		}
+		
+		ai_chance = { 
+			base = 10 modifier = { trigger = { high_historical_ai_railroading = yes } add = -100 } modifier = { trigger = { medium_historical_ai_railroading = yes } add = 0 } modifier = { trigger = { low_historical_ai_railroading = yes } add = 20 } modifier = { trigger = { no_historical_ai_railroading = yes } add = 80 } 
+		}
+		
+    }
+
+}
