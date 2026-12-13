@@ -218,7 +218,7 @@ revolution_system.2 = {
 				target_country = scope:demand_puppet_gov_change_overlord
 				add_war_goal = {
 					holder = scope:demand_puppet_gov_change_overlord
-					type = make_puppet
+					type = annex_country
 					target_country = ROOT
 				}
 			}
@@ -230,7 +230,7 @@ revolution_system.2 = {
 				target_country = scope:demand_puppet_gov_change_overlord
 				add_war_goal = {
 					holder = scope:demand_puppet_gov_change_overlord
-					type = make_puppet
+					type = annex_country
 					target_country = ROOT
 				}
 			}
@@ -987,14 +987,24 @@ revolution_system.12 = {
 	
 	cancellation_trigger = {
 		
-		always = no
-		
-		OR = { 
+		OR = {
 			NOT = { has_law_or_variant = law_type:law_HOS_monarch }
 			scope:target_country ?= { NOT = { has_law_or_variant = law_type:law_HOS_monarch } }
 			NOT = { exists = scope:target_country }
-			scope:target_country = {
-				is_subject_of = ROOT
+			NOT = {
+				scope:target_country = {
+					is_sufficiently_independent = yes
+					OR = {
+						is_subject = no
+						AND = {
+							is_subject_of = ROOT
+							NOR = {
+								is_subject_type = subject_type_personal_union
+								is_subject_type = subject_type_dominion
+							}
+						}
+					}
+				}
 			}
 		}
 		
@@ -1063,7 +1073,7 @@ revolution_system.12 = {
 						root.ruler ?= { has_ideology_autocratic = yes } 
 					}
 					create_character = {
-						role = politician
+						role = character_role_viceroy
 						interest_group = scope:ruler_ig_scope
 						ideology = ideology_autocratic
 						culture = scope:ruler_culture_scope
@@ -1078,7 +1088,7 @@ revolution_system.12 = {
 						root.ruler ?= { has_ideology_power_hungry = yes } 
 					}
 					create_character = {
-						role = politician
+						role = character_role_viceroy
 						interest_group = scope:ruler_ig_scope
 						ideology = ideology_power_hungry
 						culture = scope:ruler_culture_scope
@@ -1093,7 +1103,7 @@ revolution_system.12 = {
 						root.ruler ?= { has_ideology_moderate = yes } 
 					}
 					create_character = {
-						role = politician
+						role = character_role_viceroy
 						interest_group = scope:ruler_ig_scope
 						ideology = ideology_moderate
 						culture = scope:ruler_culture_scope
@@ -1108,7 +1118,7 @@ revolution_system.12 = {
 						root.ruler ?= { has_ideology_democratic = yes } 
 					}
 					create_character = {
-						role = politician
+						role = character_role_viceroy
 						interest_group = scope:ruler_ig_scope
 						ideology = ideology_democratic
 						culture = scope:ruler_culture_scope
@@ -1123,7 +1133,7 @@ revolution_system.12 = {
 						root.ruler ?= { has_ideology_liberal = yes } 
 					}
 					create_character = {
-						role = politician
+						role = character_role_viceroy
 						interest_group = scope:ruler_ig_scope
 						ideology = ideology_liberal
 						culture = scope:ruler_culture_scope
@@ -1229,12 +1239,25 @@ revolution_system.12 = {
 				}
 			}
 			scope:target_country ?= {
-				ordered_scope_character = {
-					limit = { has_role_of_type = magnate is_noble = yes }
-					order_by = this.interest_group.ig_clout
-					position = 0
-					check_range_bounds = no
-					set_character_as_monarch = yes
+				if = {
+					limit = {
+						any_scope_character = { has_role_of_type = magnate is_noble = yes }
+					}
+					ordered_scope_character = {
+						limit = { has_role_of_type = magnate is_noble = yes }
+						order_by = this.interest_group.ig_clout
+						position = 0
+						check_range_bounds = no
+						set_character_as_monarch = yes
+					}
+				}
+				else = {
+					create_character = {
+						role = character_role_monarch
+						on_created = {
+							set_character_as_monarch = yes
+						}
+					}
 				}
 			}
 		}

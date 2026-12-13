@@ -1,0 +1,388 @@
+﻿impose_devolved_monarchy = {
+	groups= { 
+		overlord 
+	}
+	
+	requires_approval = yes
+	
+	can_use_obligations = no
+	
+	selectable = {
+		
+	}
+	
+	potential = {
+		
+		#Can become a local SAR monarchy
+		scope:target_country = {
+			is_subject_type = subject_type_special_administrative_region
+			has_law_or_variant = law_type:law_HOS_monarch
+			is_a_devolved_monarchy_gov = no 
+		}
+		
+		#THIS is not a subject
+		is_sufficiently_independent = yes
+		
+		#THIS and TARGET are not enemies in a DP
+		hidden_trigger = { NOT = { is_diplomatic_play_enemy_of = scope:target_country } }
+		
+	}
+	
+	possible = {
+		
+		#THIS is not at war with TARGET
+		NOT = { has_war_with = scope:target_country }
+		
+		#Government is sufficiently strong
+		#government_has_legislative_super_majority = yes
+		
+	}
+	
+	accept_effect = {
+		
+		#Create Local Monarchy
+		if = {
+			limit = {
+				scope:target_country ?= {
+					NOT = {
+						any_scope_character = {
+							is_a_monarch_character = yes
+						}
+					}
+				}
+			}
+			scope:target_country ?= {
+				if = {
+					limit = {
+						any_scope_character = { has_role_of_type = magnate is_noble = yes }
+					}
+					ordered_scope_character = {
+						limit = { has_role_of_type = magnate is_noble = yes }
+						order_by = this.interest_group.ig_clout
+						position = 0
+						check_range_bounds = no
+						set_character_as_monarch = yes
+					}
+				}
+				else = {
+					create_character = {
+						role = character_role_monarch
+						on_created = {
+							set_character_as_monarch = yes
+						}
+					}
+				}
+			}
+		}
+		else = {
+			scope:target_country ?= {
+				random_scope_character = {
+					limit = { is_a_monarch_character = yes }
+					set_character_as_monarch = yes
+				}
+			}
+		}
+		
+		#Increase relations
+		scope:target_country = {
+			if = {
+				limit = {
+					scope:target_country.ruler ?= {
+						interest_group ?= {
+							law_stance = {
+								law = law_type:law_HOS_monarch
+								value > neutral
+							}
+						}
+					}
+				}
+				add_liberty_desire = -50
+			}
+			else = {
+				add_liberty_desire = 50
+			}
+		}
+		
+	}
+	
+	decline_effect = {
+		
+		#Start war of independence against TARGET
+		custom_tooltip = {
+			text = impose_devolved_monarchy_1.tt
+			set_variable = { name = demand_puppet_gov_change_overlord months = 1 }
+			scope:target_country = { trigger_event = { id = revolution_system.2 } }
+		}
+		
+	}
+
+	ai = {
+	
+		evaluation_chance = {
+			value = 0
+		}
+	
+		propose_score = {
+			value = 0
+		}
+	
+		check_acceptance_for_will_propose = yes
+	
+		accept_score = {
+			value = 0
+			
+			#TARGET will accept if Ruler loves Monarch
+			if = {
+				limit = {
+					scope:target_country.ruler ?= {
+						interest_group ?= {
+							law_stance = {
+								law = law_type:law_HOS_monarch
+								value > neutral
+							}
+						}
+					}
+				}
+				add = {
+					desc = "RULER_IS_MONARCHIST"
+					value = 100
+				}
+			}
+			
+			#TARGET will accept if Ruler loves Monarch
+			if = {
+				limit = {
+					scope:target_country.ruler ?= {
+						interest_group ?= {
+							law_stance = {
+								law = law_type:law_HOS_monarch
+								value < neutral
+							}
+						}
+					}
+				}
+				add = {
+					desc = "RULER_IS_NOT_MONARCHIST"
+					value = -100
+				}
+			}
+			
+			#TARGET is fearful of strong army of THIS
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_ARMY_STRENGTH"
+				value = "scope:actor.ai_army_comparison(root)"
+				add = 0.5
+				min = -25
+				max = 50
+			}
+
+			#TARGET is ideologically aligned with THIS
+			if = {
+				limit = {
+					"scope:actor.ai_ideological_opinion(root)" > 0
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION"
+					value = "scope:actor.ai_ideological_opinion(root)"
+					multiply = 0.5
+					max = 50
+				}
+			}
+			else_if = {
+				limit = {
+					"scope:actor.ai_ideological_opinion(root)" < 0
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION_NEGATIVE"
+					value = "scope:actor.ai_ideological_opinion(root)"
+					multiply = 0.5
+					min = -50
+				}					
+			}
+			
+		}
+		
+	}
+	
+}
+
+remove_devolved_monarchy = {
+	groups= { 
+		overlord 
+	}
+	
+	requires_approval = yes
+	
+	can_use_obligations = no
+	
+	selectable = {
+		
+	}
+	
+	potential = {
+		
+		#Can become a local SAR monarchy
+		scope:target_country = {
+			is_subject_type = subject_type_special_administrative_region
+			has_law_or_variant = law_type:law_HOS_monarch
+			is_a_devolved_monarchy_gov = yes 
+		}
+		
+		#THIS is not a subject
+		is_sufficiently_independent = yes
+		
+		#THIS and TARGET are not enemies in a DP
+		hidden_trigger = { NOT = { is_diplomatic_play_enemy_of = scope:target_country } }
+		
+	}
+	
+	possible = {
+		
+		#THIS is not at war with TARGET
+		NOT = { has_war_with = scope:target_country }
+		
+		#Government is sufficiently strong
+		#government_has_legislative_super_majority = yes
+		
+	}
+	
+	accept_effect = {
+		
+		#Remove Local Monarchy
+		scope:target_country ?= {
+			random_scope_character = {
+				limit = { has_role = character_role_monarch }
+				remove_character_role = character_role_monarch
+			}
+			random_scope_character = {
+				limit = { has_role = character_role_head_of_government }
+				set_character_as_ruler = yes
+			}
+		}
+		if = {
+			limit = { is_a_monarchy = no }
+			scope:target_country ?= { activate_law = law_type:law_HOS_president }
+		}
+		
+		#Increase relations
+		scope:target_country = {
+			if = {
+				limit = {
+					scope:target_country.ruler ?= {
+						interest_group ?= {
+							law_stance = {
+								law = law_type:law_HOS_monarch
+								value > neutral
+							}
+						}
+					}
+				}
+				add_liberty_desire = 50
+			}
+			else = {
+				add_liberty_desire = -50
+			}
+		}
+		
+	}
+	
+	decline_effect = {
+		
+		#Start war of independence against TARGET
+		custom_tooltip = {
+			text = impose_devolved_monarchy_1.tt
+			set_variable = { name = demand_puppet_gov_change_overlord months = 1 }
+			scope:target_country = { trigger_event = { id = revolution_system.2 } }
+		}
+		
+	}
+
+	ai = {
+	
+		evaluation_chance = {
+			value = 0
+		}
+	
+		propose_score = {
+			value = 0
+		}
+	
+		check_acceptance_for_will_propose = yes
+	
+		accept_score = {
+			value = 0
+			
+			#TARGET will not accept if Ruler loves Monarch
+			if = {
+				limit = {
+					scope:target_country.ruler ?= {
+						interest_group ?= {
+							law_stance = {
+								law = law_type:law_HOS_monarch
+								value > neutral
+							}
+						}
+					}
+				}
+				add = {
+					desc = "RULER_IS_MONARCHIST"
+					value = -100
+				}
+			}
+			
+			#TARGET will accept if Ruler loves Monarch
+			if = {
+				limit = {
+					scope:target_country.ruler ?= {
+						interest_group ?= {
+							law_stance = {
+								law = law_type:law_HOS_monarch
+								value < neutral
+							}
+						}
+					}
+				}
+				add = {
+					desc = "RULER_IS_NOT_MONARCHIST"
+					value = 100
+				}
+			}
+			
+			#TARGET is fearful of strong army of THIS
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_ARMY_STRENGTH"
+				value = "scope:actor.ai_army_comparison(root)"
+				add = 0.5
+				min = -25
+				max = 50
+			}
+
+			#TARGET is ideologically aligned with THIS
+			if = {
+				limit = {
+					"scope:actor.ai_ideological_opinion(root)" > 0
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION"
+					value = "scope:actor.ai_ideological_opinion(root)"
+					multiply = 0.5
+					max = 50
+				}
+			}
+			else_if = {
+				limit = {
+					"scope:actor.ai_ideological_opinion(root)" < 0
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION_NEGATIVE"
+					value = "scope:actor.ai_ideological_opinion(root)"
+					multiply = 0.5
+					min = -50
+				}					
+			}
+			
+		}
+		
+	}
+	
+}
