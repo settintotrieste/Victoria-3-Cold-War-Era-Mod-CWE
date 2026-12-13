@@ -33,7 +33,7 @@ je_ideological_scare = {
 							owner ?= {
 								any_scope_character = {
 									has_role = character_role_agitator
-									interest_group ?= { is_same_interest_group_type = scope:ROOT_IG_scope }
+									interest_group ?= { NOT = { is_same_interest_group_type = scope:ROOT_IG_scope } }
 									character_is_peaceful = no
 								}
 							}
@@ -56,7 +56,7 @@ je_ideological_scare = {
 							owner ?= {
 								any_scope_character = {
 									has_role = character_role_agitator
-									interest_group ?= { is_same_interest_group_type = scope:ROOT_IG_scope }
+									interest_group ?= { NOT = { is_same_interest_group_type = scope:ROOT_IG_scope } }
 									character_is_peaceful = no
 								}
 							}
@@ -79,7 +79,7 @@ je_ideological_scare = {
 							owner ?= {
 								any_scope_character = {
 									has_role = character_role_agitator
-									interest_group ?= { is_same_interest_group_type = scope:ROOT_IG_scope }
+									interest_group ?= { NOT = { is_same_interest_group_type = scope:ROOT_IG_scope } }
 									character_is_peaceful = no
 								}
 							}
@@ -94,8 +94,12 @@ je_ideological_scare = {
 	immediate = {
 		
 		#Mark source of paranoia
-		random_rival_country = {
+		random_country = {
 			limit = {
+				OR = {
+					has_variable = espionage_attacker
+					has_diplomatic_pact = { who = ROOT type = rivalry is_initiator = yes }
+				}
 				has_diplomatic_pact = { who = ROOT type = conduct_hostile_espionage is_initiator = yes }
 				OR = {
 					AND = {
@@ -113,11 +117,8 @@ je_ideological_scare = {
 								save_temporary_scope_as = ROOT_IG_scope
 								owner ?= {
 									any_scope_character = {
-										OR = {
-											has_role_of_type = politician
-											has_role = character_role_agitator
-										}
-										interest_group ?= { is_same_interest_group_type = scope:ROOT_IG_scope }
+										has_role = character_role_agitator
+										interest_group ?= { NOT = { is_same_interest_group_type = scope:ROOT_IG_scope } }
 										character_is_peaceful = no
 									}
 								}
@@ -139,11 +140,8 @@ je_ideological_scare = {
 								save_temporary_scope_as = ROOT_IG_scope
 								owner ?= {
 									any_scope_character = {
-										OR = {
-											has_role_of_type = politician
-											has_role = character_role_agitator
-										}
-										interest_group ?= { is_same_interest_group_type = scope:ROOT_IG_scope }
+										has_role = character_role_agitator
+										interest_group ?= { NOT = { is_same_interest_group_type = scope:ROOT_IG_scope } }
 										character_is_peaceful = no
 									}
 								}
@@ -165,11 +163,8 @@ je_ideological_scare = {
 								save_temporary_scope_as = ROOT_IG_scope
 								owner ?= {
 									any_scope_character = {
-										OR = {
-											has_role_of_type = politician
-											has_role = character_role_agitator
-										}
-										interest_group ?= { is_same_interest_group_type = scope:ROOT_IG_scope }
+										has_role = character_role_agitator
+										interest_group ?= { NOT = { is_same_interest_group_type = scope:ROOT_IG_scope } }
 										character_is_peaceful = no
 									}
 								}
@@ -178,6 +173,7 @@ je_ideological_scare = {
 					}
 				}
 			}
+			remove_variable = espionage_attacker
 			save_scope_as = ideological_boogyman_country
 			ruler.interest_group ?= { 
 				save_scope_as = ideological_boogyman_IG_type
@@ -284,22 +280,61 @@ je_ideological_scare = {
 			name = cwe_ideological_scare_alarm
 			value = 0
 		}
+		set_variable = {
+			name = cwe_ideological_scare_alarm_character_count
+			value = 0
+		}
 		every_scope_character = {
 			limit = {
 				OR = {
 					has_role_of_type = politician
 					has_role = character_role_agitator
+					has_role = character_role_prisoner
 				}
 				interest_group ?= { is_same_interest_group_type = scope:ideological_boogyman_IG }
 			}
-			owner ?= {
-				change_variable = {
-					name = cwe_ideological_scare_alarm
-					add = 1
-					min = 0
-					max = 10
+			if = {
+				limit = {
+					NOR = { 
+						has_modifier = character_discredited
+						has_modifier = indicted_character
+						has_modifier = convicted_character
+					}
+				}
+				owner ?= {
+					change_variable = {
+						name = cwe_ideological_scare_alarm
+						add = 1
+					}
 				}
 			}
+			owner ?= {
+				change_variable = {
+					name = cwe_ideological_scare_alarm_character_count
+					add = 1
+				}
+			}
+		}
+		if = {
+			limit = { root.var:cwe_ideological_scare_alarm_character_count > 0 }
+			change_variable = {
+				name = cwe_ideological_scare_alarm
+				divide = root.var:cwe_ideological_scare_alarm_character_count
+			}
+		}
+		else = {
+			set_variable = {
+				name = cwe_ideological_scare_alarm
+				value = 0
+			}
+		}
+		set_variable = {
+			name = cwe_ideological_scare_alarm_display
+			value = root.var:cwe_ideological_scare_alarm
+		}
+		change_variable = {
+			name = cwe_ideological_scare_alarm_display
+			multiply = 100
 		}
 		
 	}
