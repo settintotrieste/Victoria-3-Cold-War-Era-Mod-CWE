@@ -983,30 +983,18 @@ revolution_system.12 = {
 	
 	immediate = {
 		
-		random_country = {
-			limit = { has_variable = target_country_marker }
-			remove_variable = target_country_marker
-			save_scope_as = target_country
-		}
-		
-		root.ruler ?= {
-			culture ?= { save_scope_as = ruler_culture_scope }
-			religion ?= { save_scope_as = ruler_religion_scope }
-		}
-		
 	}
 	
 	cancellation_trigger = {
+		
+		always = no
 		
 		OR = { 
 			NOT = { has_law_or_variant = law_type:law_HOS_monarch }
 			scope:target_country ?= { NOT = { has_law_or_variant = law_type:law_HOS_monarch } }
 			NOT = { exists = scope:target_country }
-			scope:target_country = { 
-				AND = { 
-					is_subject_of = ROOT
-					shares_same_monarch = yes
-				}
+			scope:target_country = {
+				is_subject_of = ROOT
 			}
 		}
 		
@@ -1018,8 +1006,15 @@ revolution_system.12 = {
 			OR = { 
 				is_a_democratic_monarchy = no 
 				is_a_regime_monarchy = yes
+				scope:target_country ?= {
+					NOT = {
+						any_scope_character = {
+							is_a_monarch_character = yes
+						}
+					}
+				}
 			}
-			scope:target_country ?= { 
+			scope:target_country ?= {
 				OR = { 
 					is_subject = no
 					is_subject_of = ROOT
@@ -1028,7 +1023,10 @@ revolution_system.12 = {
 		}
 		highlighted_option = yes
 		
-		change_infamy = 20
+		create_incident = {
+			country = scope:target_country
+			value = 10
+		}
 		
 		#Create PU
 		if = {
@@ -1046,6 +1044,11 @@ revolution_system.12 = {
 		}
 		
 		#Install Ruler
+		root.ruler ?= {
+			culture ?= { save_scope_as = ruler_culture_scope }
+			religion ?= { save_scope_as = ruler_religion_scope }
+			interest_group ?= { save_scope_as = ruler_ig_scope }
+		}
 		if = {
 			limit = { 
 				exists = scope:ruler_culture_scope
@@ -1060,8 +1063,8 @@ revolution_system.12 = {
 						root.ruler ?= { has_ideology_autocratic = yes } 
 					}
 					create_character = {
-						is_agitator = yes
-						#interest_group = scope:ruler_ig_scope
+						role = politician
+						interest_group = scope:ruler_ig_scope
 						ideology = ideology_autocratic
 						culture = scope:ruler_culture_scope
 						religion = scope:ruler_religion_scope
@@ -1075,8 +1078,8 @@ revolution_system.12 = {
 						root.ruler ?= { has_ideology_power_hungry = yes } 
 					}
 					create_character = {
-						is_agitator = yes
-						#interest_group = scope:ruler_ig_scope
+						role = politician
+						interest_group = scope:ruler_ig_scope
 						ideology = ideology_power_hungry
 						culture = scope:ruler_culture_scope
 						religion = scope:ruler_religion_scope
@@ -1090,8 +1093,8 @@ revolution_system.12 = {
 						root.ruler ?= { has_ideology_moderate = yes } 
 					}
 					create_character = {
-						is_agitator = yes
-						#interest_group = scope:ruler_ig_scope
+						role = politician
+						interest_group = scope:ruler_ig_scope
 						ideology = ideology_moderate
 						culture = scope:ruler_culture_scope
 						religion = scope:ruler_religion_scope
@@ -1105,8 +1108,8 @@ revolution_system.12 = {
 						root.ruler ?= { has_ideology_democratic = yes } 
 					}
 					create_character = {
-						is_agitator = yes
-						#interest_group = scope:ruler_ig_scope
+						role = politician
+						interest_group = scope:ruler_ig_scope
 						ideology = ideology_democratic
 						culture = scope:ruler_culture_scope
 						religion = scope:ruler_religion_scope
@@ -1120,8 +1123,8 @@ revolution_system.12 = {
 						root.ruler ?= { has_ideology_liberal = yes } 
 					}
 					create_character = {
-						is_agitator = yes
-						#interest_group = scope:ruler_ig_scope
+						role = politician
+						interest_group = scope:ruler_ig_scope
 						ideology = ideology_liberal
 						culture = scope:ruler_culture_scope
 						religion = scope:ruler_religion_scope
@@ -1146,6 +1149,104 @@ revolution_system.12 = {
 	option = {
         name = install_new_royal_dynasty.option.2					# Keep indigenous monarchy
 		default_option = yes
+		
+		#Find someone to be monarch OR send someone from ROOT to be monarch
+		if = {
+			limit = {
+				is_a_regime_monarchy = yes
+				scope:target_country ?= {
+					NOT = {
+						any_scope_character = {
+							is_a_monarch_character = yes
+						}
+					}
+				}
+			}
+			if = {
+				limit = {
+					any_scope_character = {
+						has_role_of_type = magnate
+						is_noble = yes
+						character_is_a_head_of_state = no
+					}
+				}
+				random_scope_character = {
+					limit = {
+						has_role_of_type = magnate
+						is_noble = yes
+						character_is_a_head_of_state = no
+					}
+					transfer_character = scope:target_country
+					save_scope_as = new_foreign_monarch
+					custom_tooltip = {
+						text = become_a_foreign_monarch.tt
+						set_character_as_monarch = yes
+						add_modifier = { name = manchurian_candidate }
+					}
+				}
+			}
+			else = {
+				random_scope_character = {
+					limit = { has_role = character_role_monarch }
+					culture ?= { save_scope_as = new_monarch_culture }
+					religion ?= { save_scope_as = new_monarch_religion }
+					interest_group ?= { save_scope_as = new_monarch_IG }
+				}
+				scope:target_country ?= {
+					if = {
+						limit = {
+							exists = scope:new_monarch_culture
+							exists = scope:new_monarch_religion
+							exists = scope:new_monarch_IG
+						}
+						create_character = {
+							role = character_role_monarch
+							culture = scope:new_monarch_culture
+							religion = scope:new_monarch_religion
+							interest_group = scope:new_monarch_IG
+							on_created = {
+								set_character_as_monarch = yes
+								set_home_country = ROOT
+								add_modifier = { name = manchurian_candidate }
+							}
+						}
+					}
+				}
+			}
+			create_diplomatic_pact = {
+				country = scope:target_country
+				type = conduct_hostile_espionage_11
+			}
+		}
+		else_if = {
+			limit = {
+				scope:target_country ?= {
+					NOT = {
+						any_scope_character = {
+							is_a_monarch_character = yes
+						}
+					}
+				}
+			}
+			scope:target_country ?= {
+				ordered_scope_character = {
+					limit = { has_role_of_type = magnate is_noble = yes }
+					order_by = this.interest_group.ig_clout
+					position = 0
+					check_range_bounds = no
+					set_character_as_monarch = yes
+				}
+			}
+		}
+		else = {
+			scope:target_country ?= {
+				random_scope_character = {
+					limit = { has_role = character_role_monarch }
+					save_scope_as = installed_monarch
+				}
+			}
+			custom_tooltip = new_installed_monarch.tt
+		}
 		
 		#Release block
 		remove_variable = block_constitutional_monarchy_generation
