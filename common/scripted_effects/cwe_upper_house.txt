@@ -1,15 +1,28 @@
 calculate_upper_house_composition = {
 
 	if = {
-		limit = { has_law_or_variant = law_type:law_propotional_representation }
-		calculate_upper_house_composition_PR = yes
+		limit = { has_aristocratic_upper_house = yes }
+		calculate_upper_house_composition_aristocratic = yes
 	}
 	else_if = {
-		limit = { has_law_or_variant = law_type:law_jefferson_system }
-		calculate_upper_house_composition_jefferson = yes
+		limit = { 
+			has_advisory_upper_house = yes
+			is_a_corporate_state = yes
+		}
+		calculate_upper_house_composition_corporate = yes
 	}
-	else = { 
-		calculate_upper_house_composition_FTP = yes 
+	else = {
+		if = {
+			limit = { has_law_or_variant = law_type:law_propotional_representation }
+			calculate_upper_house_composition_PR = yes
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_jefferson_system }
+			calculate_upper_house_composition_jefferson = yes
+		}
+		else = { 
+			calculate_upper_house_composition_FTP = yes 
+		}
 	}
 
 }
@@ -227,5 +240,191 @@ set_as_bipartisan_partner = {
 			calculate_lower_house_composition = yes
 		}
 	}
+
+}
+
+calculate_upper_house_composition_aristocratic = {
+
+	#Calculate pro-government senators
+	set_variable = {
+		name = pro_government_senators_var
+		value = 0
+	}
+	set_variable = {
+		name = upper_house_seat_size_var
+		value = 0
+	}
+	
+	#Add Pro-Government members
+	every_scope_character = {
+		limit = {
+			OR = {
+				AND = { 
+					has_role_of_type = magnate
+					is_noble = yes
+				}
+				has_role = character_role_chief_religious_officer
+				has_role = character_role_monarch_elective
+				has_role = character_role_subsidiary_monarch
+				has_role = character_role_prince
+			}
+		}
+		if = {
+			limit = { interest_group ?= { is_in_government = yes } }
+			owner ?= {
+				change_variable = {
+					name = pro_government_senators_var
+					add = 1
+				}
+			}
+		}
+		owner ?= {
+			change_variable = {
+				name = upper_house_seat_size_var
+				add = 1
+			}
+		}
+	}
+	
+	#Calculate seats
+	change_variable = {
+		name = pro_government_senators_var
+		divide = var:upper_house_seat_size_var
+	}
+	change_variable = {
+		name = pro_government_senators_var
+		multiply = 100
+	}
+	
+	#Determine if a simple majority exists
+	set_variable = {
+		name = upper_house_majority_var
+		value = root.var:pro_government_senators_var
+	}
+	if = {
+		limit = { root.var:upper_house_majority_var > 50 }
+		set_variable = upper_house_has_simple_majority
+	}
+	if = {
+		limit = { root.var:upper_house_majority_var > 60 }
+		set_variable = upper_house_has_filibuster_majority
+	}
+	if = {
+		limit = { root.var:upper_house_majority_var > 66.7 }
+		set_variable = upper_house_has_super_majority
+	}
+	if = {
+		limit = { 
+			root.var:upper_house_majority_var <= 50 
+			has_variable = upper_house_has_simple_majority
+		}
+		remove_variable = upper_house_has_simple_majority
+	}
+	if = {
+		limit = { 
+			root.var:upper_house_majority_var <= 60 
+			has_variable = upper_house_has_filibuster_majority
+		}
+		remove_variable = upper_house_has_filibuster_majority
+	}
+	if = {
+		limit = { 
+			root.var:upper_house_majority_var <= 66.7 
+			has_variable = upper_house_has_super_majority
+		}
+		remove_variable = upper_house_has_super_majority
+	}
+	
+	post_notification = upper_house_composition_updated
+
+}
+
+calculate_upper_house_composition_corporate = {
+
+	#Calculate pro-government senators
+	set_variable = {
+		name = pro_government_senators_var
+		value = 0
+	}
+	set_variable = {
+		name = upper_house_seat_size_var
+		value = 0
+	}
+	
+	#Add Pro-Government members
+	every_scope_character = {
+		limit = {
+			OR = { 
+				has_role_of_type = magnate
+				has_role_of_type = executive
+			}
+		}
+		if = {
+			limit = { interest_group ?= { is_in_government = yes } }
+			owner ?= {
+				change_variable = {
+					name = pro_government_senators_var
+					add = 1
+				}
+			}
+		}
+		owner ?= {
+			change_variable = {
+				name = upper_house_seat_size_var
+				add = 1
+			}
+		}
+	}
+	
+	#Calculate seats
+	change_variable = {
+		name = pro_government_senators_var
+		divide = var:upper_house_seat_size_var
+	}
+	change_variable = {
+		name = pro_government_senators_var
+		multiply = 100
+	}
+	
+	#Determine if a simple majority exists
+	set_variable = {
+		name = upper_house_majority_var
+		value = root.var:pro_government_senators_var
+	}
+	if = {
+		limit = { root.var:upper_house_majority_var > 50 }
+		set_variable = upper_house_has_simple_majority
+	}
+	if = {
+		limit = { root.var:upper_house_majority_var > 60 }
+		set_variable = upper_house_has_filibuster_majority
+	}
+	if = {
+		limit = { root.var:upper_house_majority_var > 66.7 }
+		set_variable = upper_house_has_super_majority
+	}
+	if = {
+		limit = { 
+			root.var:upper_house_majority_var <= 50 
+			has_variable = upper_house_has_simple_majority
+		}
+		remove_variable = upper_house_has_simple_majority
+	}
+	if = {
+		limit = { 
+			root.var:upper_house_majority_var <= 60 
+			has_variable = upper_house_has_filibuster_majority
+		}
+		remove_variable = upper_house_has_filibuster_majority
+	}
+	if = {
+		limit = { 
+			root.var:upper_house_majority_var <= 66.7 
+			has_variable = upper_house_has_super_majority
+		}
+		remove_variable = upper_house_has_super_majority
+	}
+	
+	post_notification = upper_house_composition_updated
 
 }

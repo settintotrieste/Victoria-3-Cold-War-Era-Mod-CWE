@@ -1310,6 +1310,9 @@ reserve_powers_system.9 = {
 		#During debate
 		enactment_phase = 2
 		
+		#Has a parliament
+		has_an_elected_parliament = yes
+		
 		#Constitutional Laws system (Requires more than 2/3s majority to amend constitutional laws)
 		trigger_if = {
 			limit = { is_enacting_a_constitutional_law = yes }
@@ -1342,7 +1345,10 @@ reserve_powers_system.9 = {
 	}
 	
 	cancellation_trigger = {
-		enacting_any_law = no
+		OR = { 
+			enacting_any_law = no
+			has_an_elected_parliament = no
+		}
 	}
 
 	option = {
@@ -4205,6 +4211,106 @@ reserve_powers_system.23 = {
 				value = medium_radicals
 				interest_group = scope:governor_ig
 			}
+		}
+		
+		if = { limit = { has_modifier = law_enactment_paused_modifier } remove_modifier = law_enactment_paused_modifier }
+		
+	}
+	
+}
+
+#Advisory UH's Veto
+reserve_powers_system.24 = {
+	type = country_event
+
+	title = reserve_powers_advisory_UH_veto.t
+	desc = reserve_powers_advisory_UH_veto.d
+	flavor = reserve_powers_advisory_UH_veto.f
+
+	event_image = {
+		texture = "asia_politician_parliament_motion"
+	}
+
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	on_opened_soundeffect = "event:/SFX/Events/unspecific/leader_speaking_to_a_group_of_people"
+
+	duration = 1
+
+	trigger = {
+		
+		enacting_any_law = yes
+		
+		NOT = { has_variable = advisory_UH_veto_overruled }
+		
+		is_a_policy_type_law = no NOT = { has_journal_entry = je_law_imposition } NOT = { has_modifier = law_enactment_paused_modifier }
+		
+		#Has Advisory UH
+		has_journal_entry = je_advisory_upper_house
+		
+		#During debate
+		enactment_phase = 2
+		OR = {
+			has_variable = national_parliament_veto_overruled
+			trigger_if = {
+				limit = { is_enacting_a_constitutional_law = yes }
+				government_has_legislative_super_majority = yes
+			}
+			trigger_if = {
+				limit = { is_enacting_a_constitutional_law = no }
+				government_has_legislative_simple_majority = yes
+			}
+		}
+		NOR = {
+			#has_variable = national_parliament_veto_overruled
+			has_variable = national_ruler_veto_overruled
+			has_variable = governor_veto_overruled
+			has_variable = constitutional_monarch_veto_overruled
+			has_variable = judiciary_veto_overruled
+			has_variable = constitutional_veto_overruled
+			has_variable = overlord_veto_overruled 
+		}
+		
+		#Advisory UH opposes Law Enactment
+		has_journal_entry = je_advisory_upper_house
+		trigger_if = {
+			limit = { is_enacting_a_constitutional_law = yes }
+			has_upper_house_support_667 = no
+		}
+		trigger_if = {
+			limit = { is_enacting_a_constitutional_law = no }
+			has_upper_house_support_simple_majority = no
+		}
+		
+	}
+
+	immediate = {
+		
+		currently_enacting_law = {
+    		save_scope_as = current_law_scope
+    	}
+		
+		if = { limit = { has_modifier = law_enactment_paused_modifier } remove_modifier = law_enactment_paused_modifier } add_modifier = { name = law_enactment_paused_modifier months = 1 }
+		
+	}
+	
+	cancellation_trigger = {
+		enacting_any_law = no
+	}
+
+	option = {
+		name = constitutional_monarch_veto_option 	#It is what it is
+		default_option = yes
+		
+		set_variable = advisory_UH_veto_overruled
+		
+		#Setback
+		if = {
+			limit = { 
+				enacting_any_law = yes
+			}
+			add_enactment_setback = 1
 		}
 		
 		if = { limit = { has_modifier = law_enactment_paused_modifier } remove_modifier = law_enactment_paused_modifier }
