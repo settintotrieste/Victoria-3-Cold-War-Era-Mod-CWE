@@ -1950,3 +1950,142 @@ conduct_hostile_espionage_12 = {
 	}
 	
 }
+
+#Assassinate Ruler or Heir
+conduct_hostile_espionage_13 = {
+	groups= { general } requires_approval = no
+	should_notify_third_parties = no
+	show_effect_in_tooltip = yes
+
+	potential = {
+	
+		hidden_trigger = { has_journal_entry = je_secret_police_system }
+	
+		#THIS has spies in TARGET
+		has_diplomatic_pact = {
+			who = scope:target_country
+			type = conduct_hostile_espionage
+			is_initiator = yes
+		}
+		
+	}
+	
+	possible = {
+		
+		#Has enough action points
+		custom_tooltip = {
+			text = secret_police_action_50_points.tt
+			has_variable = secret_police_action_points
+			root.var:secret_police_action_points > 50
+		}
+		
+		#Cooldown
+		custom_tooltip = {
+			text = secret_police_action_timer.tt
+			NOT = { has_variable = secret_police_action_timer }
+		}
+		
+	}
+	
+	accept_effect = {
+		
+		#Subtract action points
+		custom_tooltip = {
+			text = secret_police_action_subtract_50_points.tt
+			if = {
+				limit = { has_variable = secret_police_action_points }
+				change_variable = { 
+					name = secret_police_action_points
+					add = -50
+				}
+			}
+		}
+		
+		#Gain Loyalty
+		custom_tooltip = {
+			text = secret_police_gain_loyalty_5_points.tt
+			change_variable = { 
+				name = secret_police_loyalty
+				add = 5
+			}
+			clamp_variable = {
+				name = secret_police_loyalty
+				max = 100
+				min = 0
+			}
+		}
+		
+		#Terror attack
+		set_variable = { name = espionage_attacker_var months = 2 }
+		scope:target_country = {
+			
+			#Defence by the other side
+			if = {
+				limit = { institution_investment_level = { institution = institution_espionage value = 1 } }
+				random_list = { 
+					1 = { }
+					2 = { custom_tooltip = { text = espionage_successful.tt trigger_event = { id = espionage_system.13 } } }
+				}
+			}
+			else_if = {
+				limit = { institution_investment_level = { institution = institution_espionage value = 2 } }
+				random_list = { 
+					1 = { }
+					4 = { custom_tooltip = { text = espionage_successful.tt trigger_event = { id = espionage_system.13 } } }
+				}
+			}
+			else_if = {
+				limit = { institution_investment_level = { institution = institution_espionage value = 3 } }
+				random_list = { 
+					1 = { }
+					6 = { custom_tooltip = { text = espionage_successful.tt trigger_event = { id = espionage_system.13 } } }
+				}
+			}
+			else_if = {
+				limit = { institution_investment_level = { institution = institution_espionage value = 4 } }
+				random_list = { 
+					1 = { }
+					8 = { custom_tooltip = { text = espionage_successful.tt trigger_event = { id = espionage_system.13 } } }
+				}
+			}
+			else_if = {
+				limit = { institution_investment_level = { institution = institution_espionage value = 5 } }
+				random_list = { 
+					1 = { }
+					10 = { custom_tooltip = { text = espionage_successful.tt trigger_event = { id = espionage_system.13 } } }
+				}
+			}
+			else = {
+				custom_tooltip = { text = espionage_successful.tt trigger_event = { id = espionage_system.13 } }
+			}
+			
+		}
+		
+		#Chance of Creating Public Paranoia in TARGET
+		scope:target_country = { effect_trigger_public_paranoia = yes }
+		
+		#Gain infamy
+		create_incident = {
+			value = 5
+			country = scope:target_country
+		}
+		
+	}
+	
+	ai = {
+	
+		evaluation_chance = {
+			value = 0
+		}
+	
+		propose_score = {
+			value = 0
+		}
+		
+		will_propose = {
+			always = no
+		}
+		
+	}
+	
+}

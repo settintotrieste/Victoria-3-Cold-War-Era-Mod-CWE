@@ -372,3 +372,134 @@ espionage_system.12 = {
 	}
 
 }
+
+#Assassinate Ruler or Heir - TARGET
+espionage_system.13 = {
+    type = country_event
+
+    title = espionage_assassinate_ruler_heir_target.t 			# Title of the event; ADD LOCALISATION
+    desc = espionage_assassinate_ruler_heir_target.d 			# Description of the event; ADD LOCALISATION
+    flavor = espionage_assassinate_ruler_heir_target.f 		# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    event_image = { texture = "southamerica_public_figure_assassination" }
+
+    icon = "gfx/interface/icons/invention_icons/anarchy.dds" 		# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 	# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {													# What triggers the event, if using other events or journal entries leave empty
+		
+		#Triggered by event
+		
+    }
+	
+	immediate = {
+	
+		random_scope_character = {
+			limit = {
+				character_is_a_head_of_state = yes
+			}
+			save_scope_as = assassination_target
+		}
+		
+		#Notify of success
+		scope:actor ?= {
+			send_interface_message = {
+				title = successful_espionage_assassination.t
+				desc = successful_espionage_assassination.d
+			}
+		}
+		
+	}
+    
+    option = {
+        name = historical_interstate_wars.option.2				# No War
+        highlighted_option = yes
+		
+		#Kill character
+		scope:assassination_target ?= {
+			kill_character = yes
+		}
+		
+		#Domestic reaction
+		add_radicals = {
+			value = very_large_radicals
+			interest_group = scope:assassination_target.interest_group
+		}
+		add_lobby_appeasement_from_diplomacy_unidirectional = { 
+			FIRST = root
+			SECOND = scope:actor 
+			PRO_AMOUNT = -5
+			ANTI_AMOUNT = 5
+			FACTOR = appeasement_embargo_declared
+		}
+		
+		#National humiliation
+		add_modifier = { 
+			name = national_humiliation 
+			years = 5
+			is_decaying = yes 
+		}
+		
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					NOR = { 
+						AND = { 
+							root.naval_power_projection >= scope:actor.naval_power_projection
+							root.army_power_projection >= scope:actor.army_power_projection
+						}
+						country_rank >= scope:actor.country_rank
+					}
+				}
+				add = 100 
+			}
+		}
+		
+    }
+	
+	option = {
+        name = historical_interstate_wars.option.1				# Yes War
+		default_option = yes
+		
+		#Kill character
+		scope:assassination_target ?= {
+			kill_character = yes
+		}
+		
+		#Declare war
+		create_diplomatic_play = {
+			type = dp_humiliation
+			target_country = scope:actor
+			
+			war = no
+		}
+		add_lobby_appeasement_from_diplomacy_unidirectional = { 
+			FIRST = root
+			SECOND = scope:actor 
+			PRO_AMOUNT = -5
+			ANTI_AMOUNT = 5
+			FACTOR = appeasement_embargo_declared
+		}
+		
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					OR = { 
+						AND = { 
+							root.naval_power_projection >= scope:actor.naval_power_projection
+							root.army_power_projection >= scope:actor.army_power_projection
+						}
+						country_rank >= scope:actor.country_rank
+					}
+				}
+				add = 100 
+			}
+		}
+		
+    }
+
+}
