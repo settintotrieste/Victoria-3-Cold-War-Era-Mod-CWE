@@ -1511,6 +1511,9 @@ on_country_released_as_independent = {
 		initialise_colonial_governor_effect = yes
 		initialise_subsidiary_monarch_effect = yes
 		
+		#Domestic effect on Overlord
+		effect_public_reaction_to_releasing_independent_country = yes
+		
 	}
 }
 
@@ -1597,6 +1600,9 @@ on_country_released_as_own_subject = {
 		#Set Governor
 		initialise_colonial_governor_effect = yes
 		initialise_subsidiary_monarch_effect = yes
+		
+		#Domestic effect on Overlord
+		effect_public_reaction_to_releasing_subject = yes
 		
 	}
 }
@@ -1694,6 +1700,9 @@ on_country_released_as_overlord_subject = {
 		#Set Governor
 		initialise_colonial_governor_effect = yes
 		initialise_subsidiary_monarch_effect = yes
+		
+		#Domestic effect on Overlord
+		effect_public_reaction_to_releasing_subject = yes
 		
 	}
 }
@@ -3548,6 +3557,17 @@ on_become_subject = {
 		every_scope_state = {
 			evaluate_and_assign_state_hub_dynamic_names = yes # All dynamic naming is handled by this scripted effect
 		}
+		if = {
+			limit = { exists = overlord }
+			overlord ?= { save_scope_as = former_overlord_memory }
+			if = {
+				limit = { exists = scope:former_overlord_memory }
+				set_variable = {
+					name = former_overlord_memory
+					value = scope:former_overlord_memory
+				}
+			}
+		}
 	}
 }
 
@@ -3556,6 +3576,13 @@ on_become_independent = {
 	effect = { 
 		every_scope_state = {
 			evaluate_and_assign_state_hub_dynamic_names = yes # All dynamic naming is handled by this scripted effect
+		}
+		#Domestic effect on Overlord
+		if = {
+			limit = { has_variable = former_overlord_memory }
+			var:former_overlord_memory ?= {
+				effect_public_reaction_to_releasing_subject = yes
+			}
 		}
 	}
 }
