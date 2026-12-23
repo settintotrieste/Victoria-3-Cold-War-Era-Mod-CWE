@@ -6414,3 +6414,224 @@ historical_territorial_transfers.57 = {
     }
 
 }
+
+#Federation of Malaysia - MSY
+historical_territorial_transfers.58 = {
+    type = country_event
+	placement = scope:colonial_state
+
+    title = british_malaysia.sgc.t 									# Title of the event; ADD LOCALISATION
+    desc = british_malaysia.sgc.d 									# Description of the event; ADD LOCALISATION
+    #flavor = british_malaysia.sgc.f 								# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    event_image = { texture = "unspecific_decolonisation" }
+
+    icon = "gfx/interface/icons/event_icons/event_map.dds" 			# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 	# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {													# What triggers the event, if using other events or journal entries leave empty
+		
+		#Triggered by event
+		
+    }
+    
+	immediate = {
+		
+		c:GBR ?= {
+			random_scope_state = {
+				limit = {
+					state_region = { is_homeland = cu:sarawakian }
+				}
+				save_scope_as = colonial_state
+			}
+		}
+		
+	}
+	
+    option = {
+        name = historical_yes_no.option.1						# Accept land transfer request by FROM
+        highlighted_option = yes
+		
+		#Dissolve Maphilindo Confederation
+		if = {
+			limit = {
+				exists = c:PHI
+				is_subject_type = subject_type_confederal_state
+				is_subject_of = c:PHI
+			}
+			custom_tooltip = {
+				text = Maphilindo_Dissolved.t
+				send_interface_message = {
+					title = Maphilindo_Dissolved.t
+					desc = Maphilindo_Dissolved.d
+				}
+				if = {
+					limit = {
+						c:IDO ?= {
+							is_subject_type = subject_type_confederal_state
+							is_subject_of = c:PHI
+						}
+					}
+					c:IDO ?= {
+						make_independent = yes
+						send_interface_message = {
+							title = Maphilindo_Dissolved.t
+							desc = Maphilindo_Dissolved.d
+						}
+					}
+				}
+			}
+		}
+		
+		#Form Malaysia
+		c:GBR ?= {
+		
+			#British colonies joins MSY
+			every_scope_state = {
+				limit = {
+				
+					# Change homeland identity to match colony to be released ****
+					state_region = { 
+						OR = {
+							is_homeland = cu:malaysian 
+							is_homeland = cu:singaporean
+							is_homeland = cu:sabahan
+							is_homeland = cu:sarawakian
+						}
+					}
+					
+				}
+				set_state_owner = c:MLY
+			}
+			
+			#MLY becomes MSY
+			c:MLY ?= {
+				change_tag = MSY
+				add_primary_culture = cu:malaysian
+			}
+			
+			#Singapore joins Malaysia, if it is a subject of GBR
+			if = {
+				limit = {
+					exists = c:SGP
+					c:SGP ?= {
+						is_direct_subject_of = c:GBR
+						is_not_sufficiently_independent = yes 
+						
+						has_variable = singapore_road_to_malaysia
+					}
+				}
+				c:SGP ?= {
+					
+					hidden_effect = {
+						make_independent = yes
+						effect_starting_politics_parliamentary_republic = yes
+						activate_law = law_type:law_multicultural
+					}
+					
+				}
+				c:MSY ?= {
+					create_diplomatic_pact = {
+						country = c:SGP								# Change TAG ****
+						type = special_administrative_region
+					}
+				}
+			}
+			
+			#MSY returns to British Client State
+			create_diplomatic_pact = {
+				country = c:MSY								# Change TAG ****
+				type = protectorate
+			}
+			
+		}
+		
+		#International relations
+		change_relations = { country = c:GBR value = 100 }
+		every_country = {
+			limit = {
+				OR = {
+					c:PHI ?= this
+					c:IDO ?= this
+				}
+			}
+			change_relations = { country = ROOT value = -200 }
+		}
+		
+		ai_chance = { 
+			base = 90 
+		}
+		
+    }
+	
+	option = {
+        name = historical_yes_no.option.2						# Refuse land transfer request by FROM
+		default_option = yes
+		
+		#Borneo will become a separate British Colony
+		c:GBR ?= {
+			create_country = {
+				tag = KLM										# Change TAG of country being released ****
+				origin = ROOT									# TAG where the created country takes tech from
+				state = scope:colonial_state
+				
+				on_created = {									# Set government laws & rulers here
+					
+					# SET laws for colony ****
+					effect_starting_politics_constitutional_monarchy = yes
+					effect_starting_politics_democratic = yes
+					effect_starting_politics_constitutional_unitary_state = yes
+					effect_starting_politics_war_policy_pro_military = yes
+					effect_starting_politics_economic_policy_interventionism = yes
+					effect_starting_politics_trade_policy_protectionism = yes
+					effect_starting_politics_anti_nuclear_policy = yes
+					
+					# Set diplomatic recognition
+					set_country_type = unrecognized
+					
+				}
+			}
+			if = {
+				limit = { exists = c:KLM }
+				every_scope_state = {
+					limit = {
+						state_region = { is_homeland = cu:kalimantan }
+					}
+					set_state_owner = c:KLM
+				}
+				every_country = {
+					limit = {
+						OR = {
+							c:PHI ?= this
+							c:IDO ?= this
+						}
+					}
+					change_relations = { country = c:KLM value = -200 }
+				}
+				create_diplomatic_pact = {
+					country = c:KLM
+					type = semi_autonomous_colony
+				}
+				create_diplomatic_pact = {
+					country = c:KLM
+					type = legal_union
+				}
+				create_diplomatic_pact = {
+					country = c:KLM
+					type = currency_union
+				}
+			}
+		}
+		
+		#British Relations
+		change_relations = { country = c:GBR value = -50 }
+		
+		ai_chance = {
+			base = 10 modifier = { trigger = { high_historical_ai_railroading = yes } add = -100 } modifier = { trigger = { medium_historical_ai_railroading = yes } add = 0 } modifier = { trigger = { low_historical_ai_railroading = yes } add = 20 } modifier = { trigger = { no_historical_ai_railroading = yes } add = 80 } 
+		}
+		
+    }
+
+}

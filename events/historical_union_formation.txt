@@ -3047,3 +3047,170 @@ historical_union_formation.36 = {
     }
 
 }
+
+#Maphilindo - PHI
+historical_union_formation.37 = {
+    type = country_event
+
+    title = PHI_IDO_MSY_union.t 				# Title of the event; ADD LOCALISATION
+    desc = PHI_IDO_MSY_union.d 					# Description of the event; ADD LOCALISATION
+    #flavor = PHI_IDO_MSY_union.f 				# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    event_image = { texture = "unspecific_signed_contract" }
+
+    icon = "gfx/interface/icons/event_icons/waving_flag.dds" 		# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 	# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {													# What triggers the event, if using other events or journal entries leave empty
+		
+		#Overlord conditions
+		c:PHI ?= this
+		game_date >= 1963.8.1									# START DATE: Date colony became self governing ****
+		game_date < 1973.8.1									# END DATE: All historical events must not fire 10 years after the START DATE ****
+		
+		# Event has not been fired before
+		NOT = { has_variable = PHI_IDO_MSY_union_huf }				# CHANGE ****
+		
+		is_a_republican_government = yes
+		is_sufficiently_independent_excluding_satellites = yes						# is_vassal = no		
+		is_at_war = no											# war = no
+		
+		#Union candidate conditions
+		exists = c:IDO
+		c:IDO ?= { 												# Change TAG of the colony ****
+			is_a_republican_government = yes
+			is_sufficiently_independent_excluding_satellites = yes
+			is_at_war = no
+		}
+		exists = c:MLY
+		c:MLY ?= { 												# Change TAG of the colony ****
+			OR = {
+				is_a_republican_government = yes
+				is_a_monarchy = yes
+			}
+			is_sufficiently_independent_excluding_satellites = yes
+			is_at_war = no
+		}
+		
+    }
+	
+	immediate = {
+	
+		# Fire only once
+		set_variable = PHI_IDO_MSY_union_huf						# Change variable ****
+		
+	}
+    
+	option = {
+        name = historical_yes_no.option.1				# Accept annexation by FROM
+        highlighted_option = yes
+		
+		#Option to accept
+		every_country = {
+			limit = {
+				OR = {
+					c:MLY ?= this
+					c:IDO ?= this
+				}
+			}
+			trigger_event = { id = historical_union_formation.38 }
+		}
+		
+		ai_chance = { 
+			base = 90 
+		}
+		
+    }
+	
+	option = {
+        name = historical_yes_no.option.2				# Refuse annexation by FROM
+		default_option = yes
+		
+		#Domestic reaction
+		every_interest_group = {
+			limit = {
+				law_stance = {
+					law = law_type:law_globalist_fp
+					value > neutral
+				}
+			}
+			owner ?= {
+				add_radicals = {
+					value = small_radicals
+					interest_group = prev
+				}
+			}
+		}
+		
+		ai_chance = { 
+			base = 10 modifier = { trigger = { high_historical_ai_railroading = yes } add = -100 } modifier = { trigger = { medium_historical_ai_railroading = yes } add = 0 } modifier = { trigger = { low_historical_ai_railroading = yes } add = 20 } modifier = { trigger = { no_historical_ai_railroading = yes } add = 80 } 
+		}
+		
+    }
+
+}
+
+#Maphilindo - IDO & PHI
+historical_union_formation.38 = {
+    type = country_event
+	placement = c:PHI
+
+    title = PHI_IDO_MSY_union.t 				# Title of the event; ADD LOCALISATION
+    desc = PHI_IDO_MSY_union.d 					# Description of the event; ADD LOCALISATION
+    #flavor = PHI_IDO_MSY_union.f 				# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    event_image = { texture = "unspecific_signed_contract" }
+
+    icon = "gfx/interface/icons/event_icons/waving_flag.dds" 		# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 	# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {														# What triggers the event, if using other events or journal entries leave empty
+		
+		#Is triggered by another event
+		NOT = { is_subject_type = subject_type_confederal_state }
+		
+    }
+	
+	option = {
+        name = historical_gov_changes.option.1				# Refuse land transfer request by FROM
+		highlighted_option = yes
+		
+		#Form confederation
+		c:PHI ?= {
+			create_diplomatic_pact = {
+				country = ROOT
+				type = confederal_state
+			}
+			create_diplomatic_pact = {
+				country = ROOT
+				type = grant_own_market
+			}
+		}
+		
+		ai_chance = { 
+			base = 90
+		}
+		
+    }
+	
+	option = {
+        name = historical_gov_changes.option.2				# Accept land transfer request by FROM
+		default_option = yes
+		
+		#FROM is angry!
+		change_relations = {
+			country = c:PHI
+			value = -50
+		}
+		
+		ai_chance = { 
+			base = 10 modifier = { trigger = { high_historical_ai_railroading = yes } add = -100 } modifier = { trigger = { medium_historical_ai_railroading = yes } add = 0 } modifier = { trigger = { low_historical_ai_railroading = yes } add = 20 } modifier = { trigger = { no_historical_ai_railroading = yes } add = 80 } 
+		}
+		
+    }
+
+}
