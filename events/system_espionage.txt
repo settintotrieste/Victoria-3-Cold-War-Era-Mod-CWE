@@ -238,6 +238,24 @@ espionage_system.8 = {
 		#Post notification in feed
 		post_notification = espionage_election_interference
 		
+		#Manchurian candidate can win election
+		if = {
+			limit = {
+				any_scope_character = {
+					has_modifier = manchurian_candidate
+					home_country ?= { THIS = scope:actor }
+				}
+			}
+			every_scope_character = {
+				limit = {
+					has_modifier = manchurian_candidate
+					home_country ?= { THIS = scope:actor }
+				}
+				set_variable = { name = manchurian_candidate_can_win_election years = 1 }
+			}
+			trigger_event = { id = espionage_system.14 }
+		}
+		
 	}
 
 }
@@ -505,6 +523,55 @@ espionage_system.13 = {
 				add = 100 
 			}
 		}
+		
+    }
+
+}
+
+#Risk of Manchurian Candidate Winning
+espionage_system.14 = {
+    type = country_event
+
+    title = espionage_manchurian_election_candidate.t 			# Title of the event; ADD LOCALISATION
+    desc = espionage_manchurian_election_candidate.d 			# Description of the event; ADD LOCALISATION
+    flavor = espionage_manchurian_election_candidate.f 			# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    event_image = { texture = "southamerica_election" }
+
+    icon = "gfx/interface/icons/event_icons/event_election.dds" 	# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 	# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {													# What triggers the event, if using other events or journal entries leave empty
+		
+		#Triggered by event
+		
+    }
+	
+	immediate = {
+	
+		random_scope_character = {
+			limit = {
+				has_modifier = manchurian_candidate
+				has_variable = manchurian_candidate_can_win_election
+				has_role_of_type = politician
+				interest_group ?= {
+					ig_counts_as_marginal = no
+					has_party = yes
+				}
+				NOT = { has_trait = character_ineligible_as_office_holder }
+			}
+			save_scope_as = manchurian_candidate_scope
+		}
+		
+	}
+    
+    option = {
+        name = espionage_manchurian_election_candidate.option	# Noted
+		
+		#Lose electoral confidence
+		add_electoral_confidence = -0.10
 		
     }
 

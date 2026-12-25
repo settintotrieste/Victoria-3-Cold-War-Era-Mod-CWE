@@ -4141,3 +4141,121 @@ historical_union_dissolution.22 = {
 	}
 	
 }
+
+#Maphilindo Confederation
+historical_union_dissolution.23 = {
+    type = country_event
+	placement = scope:colonial_state
+
+    title = Maphilindo_Dissolved_PHI.t 									# Title of the event; ADD LOCALISATION
+    desc = Maphilindo_Dissolved_PHI.d 									# Description of the event; ADD LOCALISATION
+    #flavor = Maphilindo_Dissolved_PHI.f 								# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    event_image = { texture = "unspecific_signed_contract" }
+
+    icon = "gfx/interface/icons/event_icons/waving_flag.dds" 		# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 	# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {													# What triggers the event, if using other events or journal entries leave empty
+		
+		#Triggered by event only
+		
+    }
+	
+	immediate = {
+		
+	}
+    
+    option = {
+        name = historical_yes_no.option.1						# Accept
+        highlighted_option = yes
+		
+		#Dissolve Confederation
+		every_country = {
+			limit = {
+				OR = {
+					c:MSY ?= this
+					c:MLY ?= this
+					c:IDO ?= this
+				}
+				is_direct_subject_of = ROOT
+				is_subject_type = subject_type_confederal_state
+			}
+			make_independent = yes
+			send_interface_message = {
+				title = Maphilindo_Dissolved.t
+				desc = Maphilindo_Dissolved.d
+			}
+		}
+		send_interface_message = {
+			title = Maphilindo_Dissolved.t
+			desc = Maphilindo_Dissolved.d
+		}
+		
+		ai_chance = { 
+			base = 90 
+		}
+		
+    }
+	
+	option = {
+        name = historical_yes_no.option.2						# Refuse
+		default_option = yes
+		
+		#War to preserve confederation
+		every_country = {
+			limit = {
+				OR = {
+					c:MSY ?= this
+					c:MLY ?= this
+				}
+			}
+			save_scope_as = MSY_scope
+			if = {
+				limit = {
+					is_direct_subject_of = ROOT
+					is_subject_type = subject_type_confederal_state
+				}
+				create_diplomatic_play = {
+					type = dp_independence
+					target_country = ROOT
+					add_war_goal = {
+						holder = ROOT
+						type = conquer_state
+						target_state = scope:colonial_state
+					}
+				}
+			}
+			else = {
+				ROOT = {
+					create_diplomatic_play = {
+						type = dp_conquer_state
+						target_state = scope:colonial_state
+						add_war_goal = {
+							holder = ROOT
+							type = make_confederal_state
+							target_country = scope:MSY_scope
+						}
+					}
+				}
+			}
+		}
+		
+		#International reaction
+		random_country = {
+			limit = {
+				c:GBR ?= this
+				is_sufficiently_independent = yes
+			}
+			change_relations = { country = ROOT value = -200 }
+		}
+		
+		ai_chance = { 
+			base = 10 modifier = { trigger = { high_historical_ai_railroading = yes } add = -100 } modifier = { trigger = { medium_historical_ai_railroading = yes } add = 0 } modifier = { trigger = { low_historical_ai_railroading = yes } add = 20 } modifier = { trigger = { no_historical_ai_railroading = yes } add = 80 } 
+		}
+		
+    }
+
+}
