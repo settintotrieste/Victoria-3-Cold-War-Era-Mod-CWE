@@ -182,6 +182,13 @@ je_post_coup_consolidation_system = {
 			remove_variable = coup_leader_character
 		}
 		
+		### Coup Stability ###
+		
+		set_variable = {
+			name = coup_stability_level
+			value = 100
+		}
+		
 	}
 
 	outcome = {
@@ -300,6 +307,9 @@ je_post_coup_consolidation_system = {
 				}
 			}
 			
+			#Clear variables
+			remove_variable = coup_stability_level
+			
 		}
 	}
 	
@@ -345,6 +355,9 @@ je_post_coup_consolidation_system = {
 				trigger_event = { id = revolution_system.31 days = 1 }
 			}
 			
+			#Clear variables
+			remove_variable = coup_stability_level
+			
 		}
 	}
 	
@@ -356,8 +369,10 @@ je_post_coup_consolidation_system = {
 		trigger = {
 			
 			#Counter Coup
-			any_scope_character = {
-				character_is_potential_counter_coupist = yes
+			custom_tooltip = {
+				text = coup_stability_level_is_0.tt
+				has_variable = coup_stability_level
+				var:coup_stability_level = 0
 			}
 			
 		}
@@ -401,12 +416,92 @@ je_post_coup_consolidation_system = {
 				trigger_event = { id = revolution_system.31 days = 1 }
 			}
 			
+			#Clear variables
+			remove_variable = coup_stability_level
+			
 		}
 	}
 	
 	on_monthly_pulse = {
 	
 		effect = {
+			
+			#Calculate Coup Stability
+			if = {
+				limit = {
+					has_variable = coup_stability_level
+				}
+				every_scope_character = {
+					limit = {
+						character_is_potential_counter_coupist = yes
+					}
+					owner ?= {
+						change_variable = {
+							name = coup_stability_level
+							add = -1
+						}
+					}
+				}
+				every_scope_character = {
+					limit = {
+						character_is_key_state_officeholder = yes
+						loyalty > 50
+					}
+					owner ?= {
+						change_variable = {
+							name = coup_stability_level
+							add = 1
+						}
+					}
+				}
+				if = {
+					limit = { country_turmoil >= 0.3 }
+					change_variable = {
+						name = coup_stability_level
+						add = -3
+					}
+				}
+				else_if = {
+					limit = { country_turmoil >= 0.2 }
+					change_variable = {
+						name = coup_stability_level
+						add = -2
+					}
+				}
+				else_if = {
+					limit = { country_turmoil >= 0.1 }
+					change_variable = {
+						name = coup_stability_level
+						add = -1
+					}
+				}
+				if = {
+					limit = { government_legitimacy < 20 }
+					change_variable = {
+						name = coup_stability_level
+						add = -3
+					}
+				}
+				else_if = {
+					limit = { government_legitimacy < 40 }
+					change_variable = {
+						name = coup_stability_level
+						add = -2
+					}
+				}
+				else_if = {
+					limit = { government_legitimacy < 60 }
+					change_variable = {
+						name = coup_stability_level
+						add = -1
+					}
+				}
+				clamp_variable = {
+					name = coup_stability_level
+					max = 100
+					min = 0
+				}
+			}
 			
 			#Calculate progress for Candidate 1
 			if = {
