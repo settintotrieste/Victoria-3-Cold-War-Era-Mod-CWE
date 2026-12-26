@@ -1,4 +1,6 @@
 REPLACE_OR_CREATE:ip4_coup_victory_government_effects = {
+	
+	#Stop revolutions
 	if = {
 		limit = {
 			scope:golpista_ig ?= {
@@ -9,54 +11,8 @@ REPLACE_OR_CREATE:ip4_coup_victory_government_effects = {
 			abandon_revolution = yes
 		}
 	}
-	if = {
-		limit = {
-			OR = {
-				is_a_regime_monarchy = no
-				has_gov_regency = yes
-			}
-			#glorious_revolution_coup_trigger = no
-			#dynastic_coup_trigger = no
-		}
-		hidden_effect = {
-			if = {
-				limit = {
-					has_gov_regency = yes
-				}
-				if = {
-					limit = {
-						ruler = {
-							is_immortal = yes
-						}
-					}
-					ruler = {
-						set_character_immortal = no
-					}
-				}
-				scope:golpista_ig.leader ?= {
-					set_character_immortal = yes
-				}
-			}
-		}
-		activate_law = law_type:law_appointed_legislature
-		activate_law = law_type:law_no_voting
-		set_variable = { name = keep_current_ruler_var days = 7 }
-		scope:golpista_ig.leader ?= {
-			set_character_as_ruler = yes
-		}
-	}
-	else_if = {
-		limit = { 
-			is_a_regime_monarchy = yes
-		}
-		activate_law = law_type:law_appointed_legislature
-		activate_law = law_type:law_no_voting
-		activate_law = law_type:law_HOG_prime_minister
-		set_variable = { name = keep_current_ruler_var days = 7 }
-		scope:golpista_ig.leader ?= {
-			set_character_as_ruler = yes
-		}
-	}
+	
+	#Install new Rulers
 	scope:golpista_ig = {
 		add_modifier = {
 			name = modifier_successful_coup
@@ -95,17 +51,34 @@ REPLACE_OR_CREATE:ip4_coup_victory_government_effects = {
 			remove_ruling_interest_group = yes
 		}
 	}
+	
+	#Set Government Type
 	if = {
 		limit = {
-			owner ?= {
-				country_has_voting_franchise = yes
-				in_election_campaign = no
+			OR = {
+				is_a_regime_monarchy = no
+				has_gov_regency = yes
 			}
+			#glorious_revolution_coup_trigger = no
+			#dynastic_coup_trigger = no
 		}
-		owner ?= {
-			call_election = {
-				months = 3
-			}
+		activate_law = law_type:law_appointed_legislature
+		activate_law = law_type:law_no_voting
+		set_variable = { name = keep_current_ruler_var days = 7 }
+		scope:golpista_ig.leader ?= {
+			set_character_as_ruler = yes
+		}
+	}
+	else_if = {
+		limit = { 
+			is_a_regime_monarchy = yes
+		}
+		activate_law = law_type:law_appointed_legislature
+		activate_law = law_type:law_no_voting
+		activate_law = law_type:law_HOG_prime_minister
+		set_variable = { name = keep_current_ruler_var days = 7 }
+		scope:golpista_ig.leader ?= {
+			set_character_as_ruler = yes
 		}
 	}
 	
@@ -140,11 +113,16 @@ REPLACE_OR_CREATE:ip4_coup_victory_government_effects = {
 		}
 	}
 	
+	#Political consequences
 	add_modifier = {
 		name = modifier_government_recently_couped
 		days = short_modifier_time
 		is_decaying = yes
 	}
+	
+	#Post Coup Consolidation
+	add_journal_entry = { type = je_post_coup_consolidation_system }
+	
 }
 
 REPLACE_OR_CREATE:ip4_coup_victory_effect_interaction_display = {

@@ -1,0 +1,504 @@
+je_post_coup_consolidation_system = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	group = je_group_internal_affairs
+
+	is_shown_when_inactive = {
+		
+		#Triggered by event
+		
+	}
+
+	possible = {
+		
+		#Triggered by event
+		
+	}
+
+	immediate = {
+		
+		#Set appropriate IG ideologies
+		trigger_event = { id = dynamic_ideology_system.3 }
+		
+		#Disable elections
+		random_active_law = {
+			limit = {
+				OR = { 
+					has_amendment = amendment_type:amendment_voting_age_18
+					has_amendment = amendment_type:amendment_voting_age_21
+					has_amendment = amendment_type:amendment_voting_age_25
+					has_amendment = amendment_type:amendment_corporate_state_voting_rights
+					has_amendment = amendment_type:amendment_council_state_voting_rights
+				}
+			}
+			random_scope_amendment = {
+				limit = {
+					OR = { 
+						amendment_type:amendment_voting_age_18 ?= this.type
+						amendment_type:amendment_voting_age_21 ?= this.type
+						amendment_type:amendment_voting_age_25 ?= this.type
+						amendment_type:amendment_corporate_state_voting_rights ?= this.type
+						amendment_type:amendment_council_state_voting_rights ?= this.type
+					}
+				}
+				remove_amendment = yes
+			}
+		}
+		
+		#Candidate 1 - Coup Leader
+		if = {
+			limit = { any_scope_character = { has_variable = coup_leader_character } }
+			random_scope_character = {
+				limit = { has_variable = coup_leader_character }
+				save_scope_as = post_coup_consolidation_candidate_1
+				owner ?= {
+					set_variable = {
+						name = post_coup_consolidation_candidate_1
+						value = 0
+					}
+				}
+			}
+		}
+		else = {
+			ordered_scope_character = {
+				limit = {
+					OR = {
+						has_role_of_type = general
+						has_role_of_type = admiral
+					}
+					NOT = { has_modifier = leadership_contender_modifier }
+					interest_group ?= {
+						OR = {
+							is_same_interest_group_type = root.ruler.interest_group
+							is_in_government = yes
+						}
+					}
+				}
+				order_by = commander_rank
+				position = 0
+				check_range_bounds = no
+				save_scope_as = post_coup_consolidation_candidate_1
+				owner ?= {
+					set_variable = {
+						name = post_coup_consolidation_candidate_1
+						value = 0
+					}
+				}
+				hidden_effect = { remove_modifier = leadership_contender_modifier }
+				add_modifier = { name = leadership_contender_modifier years = 5 }
+			}
+		}
+		
+		#Candidate 2 - Ruler or 1st most prominent coup supporter
+		if = {
+			limit = { ruler ?= { scope:golpista_general ?= this } }
+			ordered_scope_character = {
+				limit = {
+					is_ruler_of_own_country = no
+					is_heir_of_own_country = no
+					OR = { 
+						has_role_of_type = politician
+						has_role_of_type = general
+						has_role_of_type = admiral
+					}
+					NOT = { has_modifier = leadership_contender_modifier }
+					interest_group ?= { 
+						OR = {
+							is_same_interest_group_type = root.ruler.interest_group
+							is_in_government = yes
+						}
+					}
+					NOT = {
+						scope:post_coup_consolidation_candidate_1 ?= this
+					}
+				}
+				order_by = prominence
+				position = 0
+				check_range_bounds = no
+				save_scope_as = post_coup_consolidation_candidate_2
+				owner ?= {
+					set_variable = {
+						name = post_coup_consolidation_candidate_2
+						value = 0
+					}
+				}
+				hidden_effect = { remove_modifier = leadership_contender_modifier }
+				add_modifier = { name = leadership_contender_modifier years = 5 }
+			}
+		}
+		else = {
+			ruler ?= {
+				save_scope_as = post_coup_consolidation_candidate_2
+				owner ?= {
+					set_variable = {
+						name = post_coup_consolidation_candidate_2
+						value = 0
+					}
+				}
+				hidden_effect = { remove_modifier = leadership_contender_modifier }
+				add_modifier = { name = leadership_contender_modifier years = 5 }
+			}
+		}
+		
+		#Candidate 3 - 2nd most prominent coup supporter
+		ordered_scope_character = {
+			limit = {
+				is_ruler_of_own_country = no
+				is_heir_of_own_country = no
+				OR = { 
+					has_role_of_type = politician
+					has_role_of_type = general
+					has_role_of_type = admiral
+				}
+				NOT = { has_modifier = leadership_contender_modifier }
+				interest_group ?= { 
+					OR = {
+						is_same_interest_group_type = root.ruler.interest_group
+						is_in_government = yes
+					}
+				}
+				NOR = {
+					scope:post_coup_consolidation_candidate_1 ?= this
+					scope:post_coup_consolidation_candidate_2 ?= this
+				}
+			}
+			order_by = prominence
+			position = 0
+			check_range_bounds = no
+			save_scope_as = post_coup_consolidation_candidate_3
+			owner ?= {
+				set_variable = {
+					name = post_coup_consolidation_candidate_3
+					value = 0
+				}
+			}
+			hidden_effect = { remove_modifier = leadership_contender_modifier }
+			add_modifier = { name = leadership_contender_modifier years = 5 }
+		}
+		
+		#Clean up
+		every_scope_character = {
+			limit = { has_variable = coup_leader_character }
+			remove_variable = coup_leader_character
+		}
+		
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_standard_completion_conclusion_desc
+		color = "gold_positive"
+		trigger = {
+			
+			OR = {
+				
+				#Won competition
+				trigger_if = {
+					limit = { has_variable = post_coup_consolidation_candidate_1 }
+					custom_tooltip = {
+						text = post_coup_consolidation_candidate_1_completed.tt
+						var:post_coup_consolidation_candidate_1 >= 100
+					}
+				}
+				trigger_if = {
+					limit = { has_variable = post_coup_consolidation_candidate_2 }
+					custom_tooltip = {
+						text = post_coup_consolidation_candidate_2_completed.tt
+						var:post_coup_consolidation_candidate_2 >= 100
+					}
+				}
+				trigger_if = {
+					limit = { has_variable = post_coup_consolidation_candidate_3 }
+					custom_tooltip = {
+						text = post_coup_consolidation_candidate_3_completed.tt
+						var:post_coup_consolidation_candidate_3 >= 100
+					}
+				}
+				
+				#Ruler resigned
+				custom_tooltip = {
+					text = ruler_resigned_in_leadership_challenge.tt
+					has_variable = ruler_resigned_in_leadership_challenge
+				}
+				
+				#All rivals eliminated
+				custom_tooltip = {
+					text = no_leadership_challengers_remains.tt
+					AND = {
+						exists = scope:post_coup_consolidation_candidate_1
+						OR = {
+							NOT = { exists = scope:post_coup_consolidation_candidate_2 }
+							scope:post_coup_consolidation_candidate_2 ?= { has_role = character_role_prisoner }
+						}
+						OR = {
+							NOT = { exists = scope:post_coup_consolidation_candidate_3 }
+							scope:post_coup_consolidation_candidate_3 ?= { has_role = character_role_prisoner }
+						}
+					}
+				}
+				
+			}
+			
+		}
+		effect = {
+			
+			#Declare victor
+			if = {
+				limit = {
+					has_variable = post_coup_consolidation_candidate_1
+					var:post_coup_consolidation_candidate_1 >= 100
+				}
+				scope:post_coup_consolidation_candidate_1 ?= { set_character_as_ruler_cwe = yes }
+			}
+			else_if = {
+				limit = {
+					has_variable = post_coup_consolidation_candidate_2
+					var:post_coup_consolidation_candidate_2 >= 100
+				}
+				scope:post_coup_consolidation_candidate_2 ?= { set_character_as_ruler_cwe = yes }
+			}
+			else_if = {
+				limit = {
+					has_variable = post_coup_consolidation_candidate_3
+					var:post_coup_consolidation_candidate_3 >= 100
+				}
+				scope:post_coup_consolidation_candidate_3 ?= { set_character_as_ruler_cwe = yes }
+			}
+			
+			#Ruler resigned
+			if = {
+				limit = {
+					has_variable = ruler_resigned_in_leadership_challenge
+					var:post_coup_consolidation_candidate_2 >= var:post_coup_consolidation_candidate_3
+				}
+				scope:post_coup_consolidation_candidate_2 ?= { set_character_as_ruler_cwe = yes }
+				if = {
+					limit = { exists = scope:post_coup_consolidation_candidate_3 }
+					set_heir = scope:post_coup_consolidation_candidate_3
+				}
+				remove_variable = ruler_resigned_in_leadership_challenge
+			}
+			else_if = {
+				limit = {
+					has_variable = ruler_resigned_in_leadership_challenge
+					var:post_coup_consolidation_candidate_3 >= var:post_coup_consolidation_candidate_2
+				}
+				scope:post_coup_consolidation_candidate_3 ?= { set_character_as_ruler_cwe = yes }
+				if = {
+					limit = { exists = scope:post_coup_consolidation_candidate_2 }
+					set_heir = scope:post_coup_consolidation_candidate_2
+				}
+				remove_variable = ruler_resigned_in_leadership_challenge
+			}
+			
+			#Clean up modifiers
+			hidden_effect = {
+				every_scope_character = {
+					limit = { has_modifier = leadership_contender_modifier }
+					remove_modifier = leadership_contender_modifier
+				}
+			}
+			
+		}
+	}
+	
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_standard_failure_conclusion_desc
+		color = "blue_negative"
+		trigger = {
+			
+			#Coup Leader is gone
+			OR = {
+				NOT = { exists = scope:post_coup_consolidation_candidate_1 }
+				scope:post_coup_consolidation_candidate_1 ?= { 
+					NOR = {
+						has_role_of_type = politician
+						has_role_of_type = general
+						has_role_of_type = admiral
+					}
+				}
+			}
+			
+		}
+		effect = {
+			
+			#Remove flags
+			remove_variable = civil_war_country_var
+			
+			#Clean up modifiers
+			hidden_effect = {
+				every_scope_character = {
+					limit = { has_modifier = leadership_contender_modifier }
+					remove_modifier = leadership_contender_modifier
+				}
+			}
+			
+			#Costs of sudden leader change
+			custom_tooltip = {
+				text = change_of_warlordism.tt
+				trigger_event = { id = warlord_state_system.1 }
+			}
+			
+			#Leadership struggles continue
+			custom_tooltip = {
+				text = change_of_power_struggle.tt
+				trigger_event = { id = revolution_system.31 days = 1 }
+			}
+			
+		}
+	}
+	
+	on_monthly_pulse = {
+	
+		effect = {
+			
+			#Calculate progress for Candidate 1
+			if = {
+				limit = { 
+					has_variable = post_coup_consolidation_candidate_1
+					exists = ruler
+				}
+				
+				#Popularity
+				if = { limit = { ruler.popularity >= 0.20 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				if = { limit = { ruler.popularity >= 0.40 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				if = { limit = { ruler.popularity >= 0.60 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				if = { limit = { ruler.popularity >= 0.80 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				if = { limit = { ruler.popularity >= 1.00 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				
+				#IG Clout
+				if = { limit = { ruler.interest_group.ig_clout >= 0.05 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				if = { limit = { ruler.interest_group.ig_clout >= 0.10 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				if = { limit = { ruler.interest_group.ig_clout >= 0.20 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				if = { limit = { ruler.interest_group.ig_clout >= 0.30 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				if = { limit = { ruler.interest_group.ig_clout >= 0.40 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				if = { limit = { ruler.interest_group.ig_clout >= 0.50 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				if = { limit = { ruler.interest_group.ig_clout >= 0.60 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				if = { limit = { ruler.interest_group.ig_clout >= 0.70 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				if = { limit = { ruler.interest_group.ig_clout >= 0.80 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				if = { limit = { ruler.interest_group.ig_clout >= 0.90 } change_variable = { name = post_coup_consolidation_candidate_1 add = 1 } }
+				
+				#Limit
+				clamp_variable = {
+					name = post_coup_consolidation_candidate_1
+					max = 100
+					min = 0
+				}
+				
+			}
+			
+			#Calculate progress for Candidate 2
+			if = {
+				limit = { 
+					has_variable = post_coup_consolidation_candidate_2
+					exists = scope:post_coup_consolidation_candidate_2
+				}
+				
+				#Popularity
+				if = { limit = { scope:post_coup_consolidation_candidate_2.popularity >= 0.20 } change_variable = { name = post_coup_consolidation_candidate_2 add = 1 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.popularity >= 0.40 } change_variable = { name = post_coup_consolidation_candidate_2 add = 1 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.popularity >= 0.60 } change_variable = { name = post_coup_consolidation_candidate_2 add = 1 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.popularity >= 0.80 } change_variable = { name = post_coup_consolidation_candidate_2 add = 1 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.popularity >= 1.00 } change_variable = { name = post_coup_consolidation_candidate_2 add = 1 } }
+				
+				#IG Clout
+				if = { limit = { scope:post_coup_consolidation_candidate_2.interest_group.ig_clout >= 0.05 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.interest_group.ig_clout >= 0.10 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.interest_group.ig_clout >= 0.20 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.interest_group.ig_clout >= 0.30 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.interest_group.ig_clout >= 0.40 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.interest_group.ig_clout >= 0.50 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.interest_group.ig_clout >= 0.60 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.interest_group.ig_clout >= 0.70 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.interest_group.ig_clout >= 0.80 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.interest_group.ig_clout >= 0.90 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				
+				#Prominence
+				if = { limit = { scope:post_coup_consolidation_candidate_2.prominence >= 10 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.prominence >= 20 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.prominence >= 30 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.prominence >= 40 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.prominence >= 50 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.prominence >= 60 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.prominence >= 70 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.prominence >= 80 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.prominence >= 90 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_2.prominence >= 100 } change_variable = { name = post_coup_consolidation_candidate_2 add = 0.5 } }
+				
+				#Limit
+				clamp_variable = {
+					name = post_coup_consolidation_candidate_2
+					max = 100
+					min = 0
+				}
+				
+			}
+			
+			#Calculate progress for Candidate 3
+			if = {
+				limit = { 
+					has_variable = post_coup_consolidation_candidate_3
+					exists = scope:post_coup_consolidation_candidate_3
+				}
+				
+				#Popularity
+				if = { limit = { scope:post_coup_consolidation_candidate_3.popularity >= 0.20 } change_variable = { name = post_coup_consolidation_candidate_3 add = 1 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.popularity >= 0.40 } change_variable = { name = post_coup_consolidation_candidate_3 add = 1 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.popularity >= 0.60 } change_variable = { name = post_coup_consolidation_candidate_3 add = 1 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.popularity >= 0.80 } change_variable = { name = post_coup_consolidation_candidate_3 add = 1 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.popularity >= 1.00 } change_variable = { name = post_coup_consolidation_candidate_3 add = 1 } }
+				
+				#IG Clout
+				if = { limit = { scope:post_coup_consolidation_candidate_3.interest_group.ig_clout >= 0.05 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.interest_group.ig_clout >= 0.10 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.interest_group.ig_clout >= 0.20 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.interest_group.ig_clout >= 0.30 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.interest_group.ig_clout >= 0.40 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.interest_group.ig_clout >= 0.50 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.interest_group.ig_clout >= 0.60 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.interest_group.ig_clout >= 0.70 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.interest_group.ig_clout >= 0.80 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.interest_group.ig_clout >= 0.90 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				
+				#Prominence
+				if = { limit = { scope:post_coup_consolidation_candidate_3.prominence >= 10 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.prominence >= 20 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.prominence >= 30 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.prominence >= 40 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.prominence >= 50 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.prominence >= 60 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.prominence >= 70 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.prominence >= 80 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.prominence >= 90 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				if = { limit = { scope:post_coup_consolidation_candidate_3.prominence >= 100 } change_variable = { name = post_coup_consolidation_candidate_3 add = 0.5 } }
+				
+				#Limit
+				clamp_variable = {
+					name = post_coup_consolidation_candidate_3
+					max = 100
+					min = 0
+				}
+				
+			}
+			
+		}
+		
+	}
+	
+	# zero or more static modifiers that will be applied to the Journal Entry when it activates, where they will propagate to the country
+	modifiers_while_active = {
+		#post_coup_consolidation_modifier
+	}
+
+	weight = 20
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+
+	progressbar = no
+	
+}
