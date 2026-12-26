@@ -3861,3 +3861,48 @@ eligible_to_join_house_of_lords = {
 	}
 
 }
+
+character_is_potential_counter_coupist = {
+
+	#Has army
+	OR = {
+		has_role_of_type = general
+		has_role_of_type = admiral
+	}
+	
+	#Not from a leadership contender faction
+	trigger_if = {
+		limit = { exists = scope:post_coup_consolidation_candidate_1 }
+		interest_group ?= { NOT = { is_same_interest_group_type = scope:post_coup_consolidation_candidate_1.interest_group } }
+	}
+	
+	#Reason to conduct counter coup
+	OR = {
+		
+		#Internal counter coup - jealousy or agitated
+		AND = {
+			interest_group ?= {
+				is_in_government = yes
+			}
+			loyalty <= define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
+		}
+		
+		#External counter coup - weak coupists and powerful opposition in military
+		AND = {
+			custom_tooltip = {
+				text = commander_coup_strength_generic.tt
+				commander_coup_strength >= { # Commander can plausibly coup the government with help
+					value = owner.country_coup_resistance
+					multiply = 0.9
+				}
+			}
+			interest_group ?= { 
+				is_powerful = yes
+				is_in_government = no
+				ig_approval < 0 
+			}
+		}
+		
+	}
+
+}

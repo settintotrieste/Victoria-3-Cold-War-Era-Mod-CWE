@@ -325,9 +325,6 @@ je_post_coup_consolidation_system = {
 		}
 		effect = {
 			
-			#Remove flags
-			remove_variable = civil_war_country_var
-			
 			#Clean up modifiers
 			hidden_effect = {
 				every_scope_character = {
@@ -340,6 +337,62 @@ je_post_coup_consolidation_system = {
 			custom_tooltip = {
 				text = change_of_warlordism.tt
 				trigger_event = { id = warlord_state_system.1 }
+			}
+			
+			#Leadership struggles continue
+			custom_tooltip = {
+				text = change_of_power_struggle.tt
+				trigger_event = { id = revolution_system.31 days = 1 }
+			}
+			
+		}
+	}
+	
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_standard_failure_conclusion_desc
+		color = "blue_negative"
+		trigger = {
+			
+			#Counter Coup
+			any_scope_character = {
+				character_is_potential_counter_coupist = yes
+			}
+			
+		}
+		effect = {
+			
+			#Clean up modifiers
+			hidden_effect = {
+				every_scope_character = {
+					limit = { has_modifier = leadership_contender_modifier }
+					remove_modifier = leadership_contender_modifier
+				}
+			}
+			
+			#Counter Coup
+			custom_tooltip = {
+				text = counter_coup_effect.tt
+				scope:post_coup_consolidation_candidate_1 ?= { 
+					random_list = { 
+						1 = { kill_character = yes }
+						1 = {
+							replace_character_roles = { add = { character_role_prisoner } remove_all = yes }
+							add_modifier = { name = convicted_character years = 10 }
+						}
+					}
+				}
+			}
+			ordered_scope_character = {
+				limit = {
+					character_is_potential_counter_coupist = yes
+				}
+				order_by = prominence
+				position = 0
+				check_range_bounds = no
+				set_variable = coup_leader_character
+				set_character_as_ruler_cwe = yes
 			}
 			
 			#Leadership struggles continue
@@ -490,7 +543,7 @@ je_post_coup_consolidation_system = {
 	
 	# zero or more static modifiers that will be applied to the Journal Entry when it activates, where they will propagate to the country
 	modifiers_while_active = {
-		#post_coup_consolidation_modifier
+		#post_coup_instability
 	}
 
 	weight = 20
