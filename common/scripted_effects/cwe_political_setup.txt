@@ -2022,6 +2022,21 @@ generate_native_politicians = {
 				}
 			}
 		}
+		#Anger racists
+		every_interest_group = {
+			limit = {
+				law_stance = {
+					law = law_type:law_ethnostate
+					value > neutral
+				}
+			}
+			owner ?= {
+				add_radicals = {
+					value = very_large_radicals
+					interest_group = prev
+				}
+			}
+		}
 	}
 	
 }
@@ -2089,5 +2104,133 @@ effect_public_reaction_to_releasing_subject = {
 		title = public_reaction_to_releasing_subject_country.t
 		desc = public_reaction_to_releasing_subject_country.d
 	}
+
+}
+
+effect_create_coupist_country = {
+
+	save_scope_as = warlord_character
+	interest_group ?= { save_scope_as = warlord_character_IG }
+	owner ?= {
+		save_scope_as = coupist_country
+		random_scope_state = {
+			limit = { 
+				is_capital = no
+				is_incorporated = yes
+			}
+			save_scope_as = warlord_state
+			set_variable = { name = warlord_state days = 1 }
+			owner ?= {
+				create_dynamic_country = {
+					origin = scope:coupist_country
+					country_type = unrecognized
+					tier = city_state
+					capital = scope:warlord_state
+					cede_state_trigger = {
+						has_variable = warlord_state
+					}
+					on_created = {
+						every_scope_state = {
+							remove_variable = warlord_state
+						}
+						set_variable = dynamic_decolonisation_country
+						set_variable = { name = new_warlord_state days = 1 }
+						
+						#Set regime
+						activate_law = law_type:law_no_voting
+						activate_law = law_type:law_parties_not_allowed
+						activate_law = law_type:law_appointed_legislature
+						activate_law = law_type:law_kangaroo_law
+						activate_law = law_type:law_politicised_judiciary
+						activate_law = law_type:law_nepotistic_cabinet
+						activate_law = law_type:law_politicised_bureaucrats
+						activate_law = law_type:law_no_term_limit
+						activate_law = law_type:law_politicised_armed_forces
+					}
+				}
+				random_country = {
+					limit = { has_variable = new_warlord_state }
+					save_scope_as = new_warlord_state
+					remove_variable = new_warlord_state
+					scope:coupist_country = {
+						create_diplomatic_pact = {
+							country = scope:new_warlord_state
+							type = warlord_state
+						}
+					}
+					create_diplomatic_play = {
+						type = dp_annex_war_historical
+						target_country = scope:coupist_country
+
+						add_war_goal = {
+							holder = scope:coupist_country
+							type = annex_country
+							target_country = scope:new_warlord_state
+						}
+					}
+					scope:coupist_country = {
+						every_scope_state = {
+							limit = {
+								is_capital = no
+								is_incorporated = yes
+								ig_state_pol_strength_share = {
+									target = scope:warlord_character_IG
+									value >= 0.10
+								}
+								any_neighbouring_state = { owner = scope:new_warlord_state }
+							}
+							set_state_owner = scope:new_warlord_state
+							set_state_type = incorporated
+						}
+						every_scope_state = {
+							limit = {
+								is_capital = no
+								is_incorporated = yes
+								ig_state_pol_strength_share = {
+									target = scope:warlord_character_IG
+									value >= 0.15
+								}
+								any_neighbouring_state = { owner = scope:new_warlord_state }
+							}
+							set_state_owner = scope:new_warlord_state
+							set_state_type = incorporated
+						}
+					}
+					scope:coupist_country = { scope:warlord_character ?= { transfer_character = scope:new_warlord_state } }
+					scope:warlord_character ?= { 
+						remove_variable = prince_renounced_throne
+						set_character_as_ruler = yes 
+					}
+				}
+			}
+		}
+	}
+
+}
+
+character_generates_chance_of_coup_civil_war = {
+
+	custom_tooltip = {
+		text = chance_of_coup_civil_war.tt
+		set_variable = coup_rebellion_leader
+		effect_create_coupist_country = yes
+	}
+
+}
+
+create_manual_coup_effect = {
+
+	add_modifier = { name = manual_coup_character }
+	set_variable = golpista_var
+	set_variable = { name = monthly_cached_units_share value = this.num_units_share } # Updates at start of coup
+	set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
+	save_scope_as = golpista_general
+	set_temporary_event_immortality = { DURATION = 3 }
+	interest_group ?= {
+		set_variable = golpista_ig_var
+		save_scope_as = golpista_ig
+	}
+	character_get_and_save_coup_reason = yes
+	owner ?= { add_journal_entry = { type = je_ip4_coup } }
 
 }

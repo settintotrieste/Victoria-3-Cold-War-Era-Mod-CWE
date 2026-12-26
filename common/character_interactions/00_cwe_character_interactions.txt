@@ -2280,3 +2280,89 @@ remove_sub_national_leader = {
 	}
 	
 }
+
+character_attempt_plot_coup = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	clicksound = "event:/SFX/UI/Military/command_remove"
+
+	potential = {
+		
+		owner ?= scope:actor
+		
+		OR = {
+			has_role_of_type = general
+			has_role_of_type = admiral
+		}
+		is_busy = no
+		
+		#Does not already have a coup ongoing
+		owner ?= { NOT = { has_journal_entry = je_ip4_coup } }
+		
+		#Character's IG is not in government
+		interest_group ?= {
+			NOR = {
+				is_in_government = yes
+				is_same_interest_group_type = owner.ruler.interest_group
+			} 
+		}
+		
+		#Not already on trial
+		NOT = {
+			has_modifier = indicted_character
+		}
+		
+	}
+
+	possible = {
+	
+		#Character has low loyalty
+		loyalty < define:NCharacters|LOYALTY_NEUTRAL_THRESHOLD # Loyalty is 25 or below
+		
+		#Has sufficient support for coup
+		interest_group ?= {
+			ig_approval <= define:NPolitics|APPROVAL_THRESHOLD_NEUTRAL
+			OR = { 
+				ig_counts_as_marginal = no
+				is_interest_group_type = ig_armed_forces
+				is_interest_group_type = ig_intelligentsia
+			}
+		}
+		
+		#Not a subject
+		owner ?= { is_sufficiently_independent = yes }
+		
+	}
+
+	effect = {
+		
+		#Trigger coup
+		create_manual_coup_effect = yes
+		
+	}
+
+	cooldown = { years = 1 }
+	show_confirmation_box = yes
+	
+	should_ai_evaluate = {
+		always = no
+	}
+
+	ai_chance = {
+		value = -50
+		if = {
+			limit = {
+				interest_group ?= {
+					ig_approval <= 0
+				}
+			}
+			add = 30
+		}
+		if = {
+			limit = {
+				NOT = { this.ideology = owner.ruler.ideology }
+			}
+			add = 30
+		}
+	}
+	
+}

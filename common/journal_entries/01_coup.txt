@@ -68,11 +68,13 @@ je_ip4_coup = {
 		}
 	}
 
+	timeout = 730
+
 	outcome = {
 		header = je_standard_completion_header
 		effect_header = je_standard_on_completion_header
-		conclusion_desc = je_standard_completion_conclusion_desc
 		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
 			custom_tooltip = {
 				text = coup_progress_reached_100_tt
@@ -88,15 +90,11 @@ je_ip4_coup = {
 		}
 	}
 
-	timeout = 730
-
-
-
 	outcome = {
 		header = je_standard_failure_header
 		effect_header = je_standard_on_failure_header
-		conclusion_desc = je_standard_failure_conclusion_desc
 		color = "blue_negative"
+		conclusion_desc = je_standard_failure_conclusion_desc
 		trigger = {
 			OR = {
 				scope:golpista_general ?= {
@@ -119,20 +117,36 @@ je_ip4_coup = {
 						owner ?= root
 					}
 				}
-				trigger_event = { id = ip4_coup.3 popup = yes }
+				if = {
+					limit = {
+						scope:golpista_general ?= {
+							NOT = {
+								commander_coup_strength >= { # Commander can plausibly coup the government with help
+									value = owner.country_coup_resistance
+									multiply = 0.9
+								}
+							}
+						}
+					}
+					scope:golpista_general ?= { character_generates_chance_of_coup_civil_war = yes }
+				}
+				else = {
+					trigger_event = { id = ip4_coup.3 popup = yes }
+				}
 			}
 			else = {
 				ip4_coup_cleanup_effects = yes
 			}
 			change_global_variable = { name = failed_coups add = 1 }
+			je_ip4_coup_cleanup = yes
 		}
 	}
+
 	outcome = {
-		header = je_standard_failure_header
-		effect_header = je_standard_on_failure_header
-		conclusion_desc = je_standard_failure_conclusion_desc
-		color = "blue_negative"
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
 		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
 		effect = {
 			if = {
 				limit = {
@@ -144,11 +158,13 @@ je_ip4_coup = {
 				trigger_event = { id = ip4_coup.3 popup = yes }
 			}
 			change_global_variable = { name = failed_coups add = 1 }
+			je_ip4_coup_cleanup = yes
 		}
 	}
+
 	outcome = {
-		conclusion_desc = je_standard_failure_conclusion_desc
 		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
 		trigger = {
 			OR = {
 				scope:golpista_general ?= {
@@ -163,16 +179,14 @@ je_ip4_coup = {
 		}
 		effect = {
 			ip4_coup_cleanup_effects = yes
+			je_ip4_coup_cleanup = yes
 		}
 	}
 
-
-
 	status_desc = {
-
-	}
-
 		
+	}
+	
     should_be_pinned_by_default_uninvolved_or_context = yes
 
 	transferable = no
