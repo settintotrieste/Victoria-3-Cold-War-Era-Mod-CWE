@@ -2201,6 +2201,12 @@ effect_create_coupist_country = {
 						remove_variable = prince_renounced_throne
 						set_character_as_ruler = yes 
 					}
+					scope:coupist_country = {
+						send_interface_message = {
+							title = coup_rebellion_triggered.t
+							desc = coup_rebellion_triggered.d
+						}
+					}
 				}
 			}
 		}
@@ -2232,5 +2238,30 @@ create_manual_coup_effect = {
 	}
 	character_get_and_save_coup_reason = yes
 	owner ?= { add_journal_entry = { type = je_ip4_coup } }
+
+}
+
+check_coup_rebellion_consequence = {
+
+	if = {
+		limit = {
+			scope:golpista_general ?= {
+				OR = {
+					has_role_of_type = general
+					has_role_of_type = admiral
+				}
+				is_in_exile_pool = no
+				commander_coup_strength >= { # Commander can plausibly coup the government with help
+					value = owner.country_coup_resistance
+					multiply = 0.9
+				}
+				loyalty < define:NCharacters|LOYALTY_NEUTRAL_THRESHOLD
+			}
+		}
+		scope:golpista_general ?= { character_generates_chance_of_coup_civil_war = yes }
+	}
+	else = {
+		trigger_event = { id = ip4_coup.3 popup = yes }
+	}
 
 }
