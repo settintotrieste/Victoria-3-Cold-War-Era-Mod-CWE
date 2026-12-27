@@ -21,105 +21,13 @@ je_war_system = {
 		
 		#Country is at war
 		is_at_war = yes
-		is_revolutionary = no is_secessionist = no is_warlord_state = no
 		
-		#Inter-state wars only
-		any_scope_war = {
-			any_war_participant = {
-				NOT = { this = ROOT }
-				has_war_with = ROOT
-				is_revolutionary = no is_secessionist = no is_warlord_state = no
-			}
-		}
+		#Has state of emergency
+		has_modifier = state_of_emergency_issued
 		
 	}
 
 	immediate = {
-		
-		#General
-		random_scope_character = {
-			limit = { 
-				has_role = character_role_head_of_armed_forces
-			}
-			save_scope_as = supreme_commander_scope
-		}
-		ruler ?= {
-			save_scope_as = war_ruler_scope
-		}
-		
-		#Neutrality violated
-		if = {
-			limit = { 
-				NOT = { has_variable = neutrality_violated }
-				has_law_or_variant = law_type:law_no_war
-				
-				is_revolutionary = no is_secessionist = no
-				
-				is_sufficiently_independent = yes
-				is_country_type = recognized
-				any_scope_war = {
-					is_warleader = ROOT
-				}
-			}
-			set_variable = { name = neutrality_violated months = 1 }
-			every_country = {
-				limit = { 
-					NOT = { has_war_with = ROOT }
-					is_sufficiently_independent = yes
-					is_at_war = no
-				}
-				trigger_event = { id = united_nations.29 }
-			}
-			every_country = {
-				limit = { 
-					has_war_with = ROOT
-					is_revolutionary = no is_secessionist = no
-				}
-				trigger_event = { id = united_nations.30 }
-			}
-		}
-		
-		#Call all international allies
-		if = {
-			limit = {
-				is_player = no
-				is_in_an_international_alliance = yes
-				has_revolution = no
-				any_scope_war = {
-					is_warleader = ROOT
-					eligible_war_for_international_alliance = yes
-				}
-				no_ineligible_diplomatic_play_for_international_alliance = yes
-			}
-			invoke_collective_security_international_alliance_effect = yes
-		}
-		
-		#Remilitarise demilitarised country
-		if = {
-			limit = { 
-				has_law_or_variant = law_type:law_peasant_levies
-			}
-			trigger_event = { id = war_system.9 }
-		}
-		
-		#Give bonus to party momentum if in election
-		if = {
-			limit = { in_election_campaign = yes }
-			every_active_party  = {
-				limit = { 
-					any_member = { is_in_government = yes } 
-				}
-				add_momentum = 1.0
-			}
-		}
-		
-		#Increase fervor
-		every_scope_culture = {
-			limit = {
-				is_primary_culture_of = ROOT
-			}
-			add_fervor = 10
-		}
 		
 	}
 
@@ -130,37 +38,15 @@ je_war_system = {
 		color = "gold_positive"
 		trigger = {
 			
-			custom_tooltip = {
-				text = not_in_international_war.tt
-				NAND = {
-				
-					#Country is at war
-					is_at_war = yes
-					is_revolutionary = no is_secessionist = no is_warlord_state = no
-					
-					#Inter-state wars only
-					any_scope_war = {
-						any_war_participant = {
-							NOT = { this = ROOT }
-							has_war_with = ROOT
-							is_revolutionary = no is_secessionist = no is_warlord_state = no
-						}
-					}
-				
-				}
-			}
-			
-			#THIS won the war
-			custom_tooltip = {
-				text = je_war_system_1.tt
-				has_variable = has_won_a_war
-			}
+			is_at_war = no
+			NOT = { has_modifier = state_of_emergency_issued }
 			
 		}
 		effect = {
+			
 			#Effects
 			remove_variable = has_won_a_war
-			#trigger_event = { id = war_system.1 }
+			
 			#Remove Wartime measures
 			custom_tooltip = {
 				text = remove_all_wartime_measures.tt
@@ -181,139 +67,47 @@ je_war_system = {
 					remove_modifier = wartime_measures_total_war
 				}
 			}
+			
 		}
 	}
+	
 	outcome = {
 		header = je_standard_failure_header
-		effect_header = je_standard_on_failure_header
+		effect_header = je_standard_on_effect_character_list_header
 		conclusion_desc = je_standard_failure_conclusion_desc
 		color = "blue_negative"
 		trigger = {
-			
-			custom_tooltip = {
-				text = not_in_international_war.tt
-				NAND = {
-				
-					#Country is at war
-					is_at_war = yes
-					is_revolutionary = no is_secessionist = no is_warlord_state = no
-					
-					#Inter-state wars only
-					any_scope_war = {
-						any_war_participant = {
-							NOT = { this = ROOT }
-							has_war_with = ROOT
-							is_revolutionary = no is_secessionist = no is_warlord_state = no
-						}
-					}
-				
-				}
-			}
-			
-			#Inconclusive war or defeated
-			custom_tooltip = {
-				text = je_war_system_2.tt
-				NOT = { has_variable = has_won_a_war }
-			}
-			
+			hidden_trigger = { always = no }
 		}
 		effect = {
-			#Effects
-			if = {
-				limit = { has_variable = has_lost_a_war }
-				remove_variable = has_lost_a_war
-				#trigger_event = { id = war_system.2 }
-			}
-			else_if = {
-				limit = {
-					has_variable = has_won_a_war
-					has_variable = has_lost_a_war
-				}
-				remove_variable = has_won_a_war
-				remove_variable = has_lost_a_war
-				#trigger_event = { id = war_system.3 }
-			}
-			#Remove Wartime measures
-			custom_tooltip = {
-				text = remove_all_wartime_measures.tt
-				if = {
-					limit = { has_modifier = wartime_measures_martial_law }
-					remove_modifier = wartime_measures_martial_law
-				}
-				if = {
-					limit = { has_modifier = wartime_measures_rationing }
-					remove_modifier = wartime_measures_rationing
-				}
-				if = {
-					limit = { has_modifier = wartime_measures_propaganda }
-					remove_modifier = wartime_measures_propaganda
-				}
-				if = {
-					limit = { has_modifier = wartime_measures_total_war }
-					remove_modifier = wartime_measures_total_war
-				}
-			}
-		}
-	}
-
-	
-	on_weekly_pulse = {
-	
-		effect = {
-			
-			#Effects for Interim Wars
-			if = {
-				limit = { 
-					has_variable = has_won_a_war 
-					NOT = { has_variable = has_lost_a_war }
-				}
-				remove_variable = has_won_a_war
-				#trigger_event = { id = war_system.1 }
-			}
-			else_if = {
-				limit = { 
-					NOT = { has_variable = has_won_a_war }
-					has_variable = has_lost_a_war 
-				}
-				remove_variable = has_lost_a_war
-				#trigger_event = { id = war_system.2 }
-			}
-			else_if = { 
-				limit = {
-					has_variable = has_won_a_war 
-					has_variable = has_lost_a_war
-				}
-				remove_variable = has_won_a_war
-				remove_variable = has_lost_a_war
-				#trigger_event = { id = war_system.3 }
-			}
-			
-			#General
+		
+			#Mark Supreme Commander
 			random_scope_character = {
-				limit = { 
+				limit = {
 					has_role = character_role_head_of_armed_forces
 				}
-				save_scope_as = supreme_commander_scope
+				save_scope_as = supreme_commander
+				custom_tooltip = supreme_commander_character_label.tt
 			}
-			random_scope_character = {
-				limit = { 
-					is_ruler_of_own_country = yes
+			every_scope_character = {
+				limit = {
+					character_is_key_state_officeholder = yes
 				}
-				save_scope_as = war_ruler_scope
+				save_scope_as = cabinet_character
+				custom_tooltip = cabinet_character_label.tt
 			}
 			
 		}
-		
+	}
+	
+	on_monthly_pulse = {
+	
 		#Weekly chance of war crimes being committed
 		random_events = {
 			9 = 0
 			1 = war_crimes.1
 		}
 		
-	}
-	
-	on_monthly_pulse = {
-	
 		effect = {
 			
 			#Effect of propaganda
@@ -358,10 +152,10 @@ je_war_system = {
 			4 = 0
 			
 			#Civil Disobedience
-			1 = war_system.4
+			#1 = war_system.4
 			
 			#Protest against fighting brother states
-			1 = war_system.5
+			#1 = war_system.5
 			
 			#Criticism of the Military
 			#1 = war_system.6
@@ -375,7 +169,7 @@ je_war_system = {
 	
 	# zero or more static modifiers that will be applied to the Journal Entry when it activates, where they will propagate to the country
 	modifiers_while_active = {
-		patriotic_mood_modifier
+		#patriotic_mood_modifier
 	}
 
 	weight = 200

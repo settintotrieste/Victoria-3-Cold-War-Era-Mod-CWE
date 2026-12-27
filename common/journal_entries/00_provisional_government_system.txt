@@ -8,7 +8,7 @@ je_provisional_government_system = {
 		#Revolutionaries won civil war
 		has_variable = civil_war_country_var
 		has_revolution = no
-		is_diplomatic_play_committed_participant = no
+		#is_diplomatic_play_committed_participant = no
 		
 	}
 
@@ -133,6 +133,12 @@ je_provisional_government_system = {
 			add_modifier = { name = leadership_contender_modifier years = 5 }
 		}
 		
+		### Provisional Government Stability ###
+		set_variable = {
+			name = provisional_government_stability_level
+			value = 100
+		}
+		
 	}
 
 	outcome = {
@@ -141,7 +147,9 @@ je_provisional_government_system = {
 		conclusion_desc = je_standard_completion_conclusion_desc
 		color = "gold_positive"
 		trigger = {
+			
 			OR = {
+				
 				#Won competition
 				trigger_if = {
 					limit = { has_variable = provisional_government_candidate_1 }
@@ -164,11 +172,13 @@ je_provisional_government_system = {
 						var:provisional_government_candidate_3 >= 100
 					}
 				}
+				
 				#Ruler resigned
 				custom_tooltip = {
 					text = ruler_resigned_in_leadership_challenge.tt
 					has_variable = ruler_resigned_in_leadership_challenge
 				}
+				
 				#All rivals eliminated
 				custom_tooltip = {
 					text = no_leadership_challengers_remains.tt
@@ -184,11 +194,15 @@ je_provisional_government_system = {
 						}
 					}
 				}
+				
 			}
+			
 		}
 		effect = {
+			
 			#Remove flags
 			remove_variable = civil_war_country_var
+			
 			#Declare victor
 			if = {
 				limit = {
@@ -211,6 +225,7 @@ je_provisional_government_system = {
 				}
 				scope:provisional_government_candidate_3 ?= { set_character_as_ruler_cwe = yes }
 			}
+			
 			#Ruler resigned
 			if = {
 				limit = {
@@ -236,6 +251,7 @@ je_provisional_government_system = {
 				}
 				remove_variable = ruler_resigned_in_leadership_challenge
 			}
+			
 			#Regime Change from New Ruler
 			custom_tooltip = {
 				text = form_new_provisional_government.tt
@@ -264,6 +280,7 @@ je_provisional_government_system = {
 					activate_law = law_type:law_HOS_communist_leader
 				}
 			}
+			
 			#Domestic Peace
 			hidden_effect = { has_modifier = strengthened_government_authority }
 			add_modifier = {
@@ -271,6 +288,7 @@ je_provisional_government_system = {
 				years = 5
 				is_decaying = yes
 			}
+			
 			#Clean up modifiers
 			hidden_effect = {
 				every_scope_character = {
@@ -278,23 +296,30 @@ je_provisional_government_system = {
 					remove_modifier = leadership_contender_modifier
 				}
 			}
+			remove_variable = provisional_government_stability_level
+			
 		}
 	}
+	
 	outcome = {
 		header = je_standard_failure_header
 		effect_header = je_standard_on_failure_header
 		conclusion_desc = je_standard_failure_conclusion_desc
 		color = "blue_negative"
 		trigger = {
+			
 			#Ruler is no longer Ruler
 			OR = {
 				NOT = { exists = scope:provisional_government_candidate_1 }
 				scope:provisional_government_candidate_1 ?= { is_ruler_of_own_country = no }
 			}
+			
 		}
 		effect = {
+			
 			#Remove flags
 			remove_variable = civil_war_country_var
+			
 			#Clean up modifiers
 			hidden_effect = {
 				every_scope_character = {
@@ -302,6 +327,8 @@ je_provisional_government_system = {
 					remove_modifier = leadership_contender_modifier
 				}
 			}
+			remove_variable = provisional_government_stability_level
+			
 			#Costs of sudden leader change
 			custom_tooltip = {
 				text = change_of_warlordism.tt
@@ -312,14 +339,145 @@ je_provisional_government_system = {
 				set_variable = civil_war_country_var
 				add_journal_entry = { type = je_provisional_government_system }
 			}
+			
 		}
 	}
 	
-
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_standard_failure_conclusion_desc
+		color = "blue_negative"
+		trigger = {
+			
+			#Counter Coup
+			custom_tooltip = {
+				text = provisional_government_stability_level_is_0.tt
+				has_variable = provisional_government_stability_level
+				var:provisional_government_stability_level = 0
+			}
+			
+		}
+		effect = {
+			
+			#Remove flags
+			remove_variable = civil_war_country_var
+			
+			#Clean up modifiers
+			hidden_effect = {
+				every_scope_character = {
+					limit = { has_modifier = leadership_contender_modifier }
+					remove_modifier = leadership_contender_modifier
+				}
+			}
+			remove_variable = provisional_government_stability_level
+			
+			#Counter Coup
+			custom_tooltip = {
+				text = provisional_coup_effect.tt
+				ordered_scope_character = {
+					limit = {
+						is_ruler_of_own_country = no
+						OR = {
+							has_role_of_type = general
+							has_role_of_type = admiral
+						}
+						loyalty <= define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
+						commander_coup_strength >= { # Commander can plausibly coup the government with help
+							value = owner.country_coup_resistance
+							multiply = 0.9
+						}
+					}
+					order_by = prominence
+					position = 0
+					check_range_bounds = no
+					set_variable = coup_leader_character
+					set_character_as_ruler_cwe = yes
+					save_scope_as = popular_ruler_scope
+					owner ?= {
+						send_interface_message = {
+							title = counter_coup_effect.t
+							desc = counter_coup_effect.d
+						}
+					}
+				}
+				if = {
+					limit = { NOT = { exists = scope:popular_ruler_scope } }
+					ordered_scope_character = {
+						limit = {
+							is_ruler_of_own_country = no
+							OR = {
+								has_role_of_type = general
+								has_role_of_type = admiral
+							}
+						}
+						order_by = prominence
+						position = 0
+						check_range_bounds = no
+						set_variable = coup_leader_character
+						set_character_as_ruler_cwe = yes
+						save_scope_as = popular_ruler_scope
+						owner ?= {
+							send_interface_message = {
+								title = counter_coup_effect.t
+								desc = counter_coup_effect.d
+							}
+						}
+					}
+				}
+				scope:provisional_government_candidate_1 ?= { 
+					random_list = { 
+						1 = { kill_character = yes }
+						1 = {
+							replace_character_roles = { add = { character_role_prisoner } remove_all = yes }
+							add_modifier = { name = convicted_character years = 10 }
+						}
+					}
+				}
+			}
+			
+			#Leadership struggles continue
+			custom_tooltip = {
+				text = change_of_power_struggle.tt
+				trigger_event = { id = revolution_system.31 days = 1 }
+			}
+			
+		}
+	}
 	
 	on_monthly_pulse = {
 	
 		effect = {
+			
+			#Calculate Provisional Government Stability
+			if = {
+				limit = { has_variable = provisional_government_stability_level }
+				every_scope_character = {
+					limit = {
+						is_ruler_of_own_country = no
+						OR = {
+							has_role_of_type = general
+							has_role_of_type = admiral
+						}
+						loyalty <= define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
+						commander_coup_strength >= { # Commander can plausibly coup the government with help
+							value = owner.country_coup_resistance
+							multiply = 0.9
+						}
+					}
+					owner ?= {
+						change_variable = {
+							name = provisional_government_stability_level
+							add = -5
+						}
+					}
+				}
+				clamp_variable = {
+					name = provisional_government_stability_level
+					max = 100
+					min = 0
+				}
+			}
 			
 			#Calculate progress for Candidate 1
 			if = {

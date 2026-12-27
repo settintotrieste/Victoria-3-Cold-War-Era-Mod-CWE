@@ -1750,7 +1750,14 @@ check_power_struggle_eligibility = {
 			has_dynastic_ruler = no
 			
 			#Not already has a power struggle
-			NOT = { has_journal_entry = je_successor_struggle_system }
+			NOR = { 
+				has_journal_entry = je_successor_struggle_system
+				has_journal_entry = je_provisional_government_system
+				has_journal_entry = je_post_coup_consolidation_system
+			}
+			
+			#Not a coup leader
+			ruler ?= { NOT = { has_variable = coup_leader_character } }
 			
 		}
 		
@@ -2229,18 +2236,43 @@ character_generates_chance_of_coup_civil_war = {
 
 create_manual_coup_effect = {
 
-	add_modifier = { name = manual_coup_character }
-	set_variable = golpista_var
-	set_variable = { name = monthly_cached_units_share value = this.num_units_share } # Updates at start of coup
-	set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
-	save_scope_as = golpista_general
-	set_temporary_event_immortality = { DURATION = 3 }
-	interest_group ?= {
-		set_variable = golpista_ig_var
-		save_scope_as = golpista_ig
+	if = {
+		limit = {
+			owner ?= {
+				OR = {
+					has_journal_entry = je_successor_struggle_system
+					has_journal_entry = je_power_struggle_system
+				}
+			}
+		}
+		set_variable = coup_leader_character
+		set_character_as_ruler_cwe = yes
+		save_scope_as = popular_ruler_scope
+		owner ?= {
+			send_interface_message = {
+				title = counter_coup_effect.t
+				desc = counter_coup_effect.d
+			}
+			custom_tooltip = {
+				text = change_of_power_struggle.tt
+				trigger_event = { id = revolution_system.31 days = 1 }
+			}
+		}
 	}
-	character_get_and_save_coup_reason = yes
-	owner ?= { add_journal_entry = { type = je_ip4_coup } }
+	else = {
+		add_modifier = { name = manual_coup_character }
+		set_variable = golpista_var
+		set_variable = { name = monthly_cached_units_share value = this.num_units_share } # Updates at start of coup
+		set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
+		save_scope_as = golpista_general
+		set_temporary_event_immortality = { DURATION = 3 }
+		interest_group ?= {
+			set_variable = golpista_ig_var
+			save_scope_as = golpista_ig
+		}
+		character_get_and_save_coup_reason = yes
+		owner ?= { add_journal_entry = { type = je_ip4_coup } }
+	}
 
 }
 
@@ -2266,6 +2298,69 @@ check_coup_rebellion_consequence = {
 	}
 	else = {
 		trigger_event = { id = ip4_coup.3 popup = yes }
+	}
+
+}
+
+apply_cwe_war_start_effects = {
+	
+	#Neutrality violated
+	if = {
+		limit = { 
+			NOT = { has_variable = neutrality_violated }
+			has_law_or_variant = law_type:law_no_war
+			
+			is_revolutionary = no is_secessionist = no
+			
+			is_sufficiently_independent = yes
+			is_country_type = recognized
+			any_scope_war = {
+				is_warleader = ROOT
+			}
+		}
+		set_variable = { name = neutrality_violated months = 1 }
+		every_country = {
+			limit = { 
+				NOT = { has_war_with = ROOT }
+				is_sufficiently_independent = yes
+				is_at_war = no
+			}
+			trigger_event = { id = united_nations.29 }
+		}
+		every_country = {
+			limit = { 
+				has_war_with = ROOT
+				is_revolutionary = no is_secessionist = no
+			}
+			trigger_event = { id = united_nations.30 }
+		}
+	}
+	
+	#Remilitarise demilitarised country
+	if = {
+		limit = { 
+			has_law_or_variant = law_type:law_peasant_levies
+		}
+		trigger_event = { id = war_system.9 }
+	}
+	
+	#Give bonus to party momentum if in election
+	if = {
+		limit = { in_election_campaign = yes }
+		every_active_party  = {
+			limit = { 
+				any_member = { is_in_government = yes } 
+			}
+			add_momentum = 1.0
+		}
+	}
+	
+	#Increase fervor
+	every_scope_culture = {
+		limit = {
+			is_primary_culture_of = ROOT
+		}
+		add_fervor = 10
 	}
 
 }

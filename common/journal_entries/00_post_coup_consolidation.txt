@@ -412,6 +412,11 @@ je_post_coup_consolidation_system = {
 							has_role_of_type = general
 							has_role_of_type = admiral
 						}
+						loyalty <= define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
+						commander_coup_strength >= { # Commander can plausibly coup the government with help
+							value = owner.country_coup_resistance
+							multiply = 0.9
+						}
 					}
 					order_by = prominence
 					position = 0
@@ -423,6 +428,30 @@ je_post_coup_consolidation_system = {
 						send_interface_message = {
 							title = counter_coup_effect.t
 							desc = counter_coup_effect.d
+						}
+					}
+				}
+				if = {
+					limit = { NOT = { exists = scope:popular_ruler_scope } }
+					ordered_scope_character = {
+						limit = {
+							is_ruler_of_own_country = no
+							OR = {
+								has_role_of_type = general
+								has_role_of_type = admiral
+							}
+						}
+						order_by = prominence
+						position = 0
+						check_range_bounds = no
+						set_variable = coup_leader_character
+						set_character_as_ruler_cwe = yes
+						save_scope_as = popular_ruler_scope
+						owner ?= {
+							send_interface_message = {
+								title = counter_coup_effect.t
+								desc = counter_coup_effect.d
+							}
 						}
 					}
 				}
@@ -508,7 +537,7 @@ je_post_coup_consolidation_system = {
 					}
 				}
 				set_variable = civil_war_country_var
-				add_journal_entry = { type = je_provisional_government_system }
+				trigger_event = { id = revolution_system.32 days = 1 }
 			}
 			
 			#Clear variables

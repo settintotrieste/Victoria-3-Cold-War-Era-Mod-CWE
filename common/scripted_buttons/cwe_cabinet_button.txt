@@ -119,27 +119,31 @@ je_enact_state_of_emergency_button = {
 		
 		NOT = { has_modifier = state_of_emergency_issued }
 		
-		#A dictator already has emergency powers
-		NOT = { is_a_dictatorship = yes }
-		
 	}
 
 	possible = {
 		
-		in_election_campaign = no
-		
+		#Timer
 		custom_tooltip = {
 			text = state_of_emergency_issued_3_months.tt
 			NOT = { has_variable = state_of_emergency_timer }
 		}
 		
+		#Situations where State of Emergency is allowed
+		OR = {
+			is_at_war = yes
+			government_has_legislative_simple_majority = yes
+		}
 		trigger_if = {
-			limit = { has_journal_entry = je_head_of_state_system }
+			limit = { 
+				has_journal_entry = je_head_of_state_system
+				is_at_war = no
+			}
 			any_scope_character = {
 				has_role = character_role_head_of_state
 				custom_tooltip = {
 					text = character_IG_supports_coup.tt
-					interest_group ?= { OR = { is_interest_group_type = scope:ruler_interest_group AND = { ig_approval > 0 is_in_government = yes } } }
+					interest_group ?= { is_same_interest_group_type = root.ruler.interest_group }
 				}
 				custom_tooltip = {
 					text = character_supports_coup.tt
@@ -152,19 +156,18 @@ je_enact_state_of_emergency_button = {
 
 	effect = {
 	
-		add_modifier = { name = state_of_emergency_issued years = 1 }
+		#State of Emergency
+		add_modifier = { name = state_of_emergency_issued }
 		
+		#Timer
 		set_variable = { name = state_of_emergency_timer months = 3 }
 		
-		effect_opposition_angry_with_government = yes
-		
+		#Domestic Opposition
 		if = {
 			limit = { 
-				NOR = { 
-					has_revolution = yes
-					is_at_war = yes
-				}
+				is_at_war = no
 			}
+			effect_opposition_angry_with_government = yes
 			trigger_event = { id = judiciary_system.16 }
 		}
 		
@@ -173,12 +176,12 @@ je_enact_state_of_emergency_button = {
 	ai_chance = {
 		base = 0
 		
-		#AI will only do this if country has a revolution
+		#AI will only do this if country has war
 		if = {
 			limit = { 
-				has_revolution = yes
+				is_at_war = yes
 			}
-			add = 10 
+			add = 100
 		}
 		
 	}
@@ -197,6 +200,10 @@ je_lift_state_of_emergency_button = {
 
 	possible = {
 		
+		#No War
+		is_at_war = no
+		
+		#Timer
 		custom_tooltip = {
 			text = state_of_emergency_issued_3_months.tt
 			NOT = { has_variable = state_of_emergency_timer }
@@ -206,8 +213,10 @@ je_lift_state_of_emergency_button = {
 
 	effect = {
 	
+		#Timer
 		set_variable = { name = state_of_emergency_timer months = 3 }
 	
+		#End State of Emergency
 		remove_modifier = state_of_emergency_issued
 		
 	}
@@ -215,12 +224,12 @@ je_lift_state_of_emergency_button = {
 	ai_chance = {
 		base = 0
 		
-		#AI will only do this if country does not have a revolution
+		#AI will only do this if ruler is not autocratic
 		if = {
 			limit = { 
-				has_revolution = no
+				ruler ?= { character_is_autocratic = no }
 			}
-			add = 10 
+			add = 100
 		}
 		
 	}
