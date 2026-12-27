@@ -29,6 +29,83 @@ je_war_system = {
 
 	immediate = {
 		
+		#Calculate Military Influence
+		set_variable = {
+			name = je_military_influence_var
+			value = 0
+		}
+		set_variable = {
+			name = je_senior_military_character_count
+			value = 0
+		}
+		set_variable = {
+			name = je_military_character_count
+			value = 0
+		}
+		if = {
+			limit = { 
+				has_variable = je_military_influence_var
+			}
+			every_scope_character = {
+				limit = {
+					character_is_key_state_officeholder = yes
+				}
+				if = {
+					limit = {
+						OR = {
+							has_role_of_type = general
+							has_role_of_type = admiral
+						}
+					}
+					owner ?= {
+						change_variable = {
+							name = je_senior_military_character_count
+							add = 1
+						}
+					}
+				}
+				owner ?= {
+					change_variable = {
+						name = je_military_character_count
+						add = 1
+					}
+				}
+			}
+			set_variable = {
+				name = je_military_influence_var
+				value = var:je_senior_military_character_count
+			}
+			change_variable = {
+				name = je_military_influence_var
+				divide = var:je_military_character_count
+			}
+			if = {
+				limit = { has_modifier = wartime_measures_martial_law }
+				change_variable = {
+					name = je_military_influence_var
+					add = 0.25
+				}
+			}
+			if = {
+				limit = { has_modifier = wartime_measures_total_war }
+				change_variable = {
+					name = je_military_influence_var
+					add = 0.25
+				}
+			}
+			clamp_variable = {
+				name = je_military_influence_var
+				max = 100
+				min = 0
+			}
+		}
+		
+		#Military Desparation
+		set_variable = {
+			name = je_military_war_desperation
+			value = enemy_occupation
+		}
+		
 	}
 
 	outcome = {
@@ -39,13 +116,15 @@ je_war_system = {
 		trigger = {
 			
 			is_at_war = no
-			NOT = { has_modifier = state_of_emergency_issued }
 			
 		}
 		effect = {
 			
-			#Effects
-			remove_variable = has_won_a_war
+			#Clean up variables
+			remove_variable = je_military_influence_var
+			remove_variable = je_senior_military_character_count
+			remove_variable = je_military_character_count
+			remove_variable = je_military_war_desperation
 			
 			#Remove Wartime measures
 			custom_tooltip = {
@@ -71,45 +150,135 @@ je_war_system = {
 		}
 	}
 	
-	outcome = {
-		header = je_standard_failure_header
-		effect_header = je_standard_on_effect_character_list_header
-		conclusion_desc = je_standard_failure_conclusion_desc
-		color = "blue_negative"
-		trigger = {
-			hidden_trigger = { always = no }
-		}
-		effect = {
-		
-			#Mark Supreme Commander
-			random_scope_character = {
-				limit = {
-					has_role = character_role_head_of_armed_forces
-				}
-				save_scope_as = supreme_commander
-				custom_tooltip = supreme_commander_character_label.tt
-			}
-			every_scope_character = {
-				limit = {
-					character_is_key_state_officeholder = yes
-				}
-				save_scope_as = cabinet_character
-				custom_tooltip = cabinet_character_label.tt
-			}
-			
-		}
-	}
-	
 	on_monthly_pulse = {
 	
-		#Weekly chance of war crimes being committed
-		random_events = {
-			9 = 0
-			1 = war_crimes.1
-		}
-		
 		effect = {
 			
+			#Calculate Military Influence
+			if = {
+				limit = { 
+					has_variable = je_military_influence_var
+				}
+				every_scope_character = {
+					limit = {
+						character_is_key_state_officeholder = yes
+					}
+					if = {
+						limit = {
+							OR = {
+								has_role_of_type = general
+								has_role_of_type = admiral
+							}
+						}
+						owner ?= {
+							change_variable = {
+								name = je_senior_military_character_count
+								add = 1
+							}
+						}
+					}
+					owner ?= {
+						change_variable = {
+							name = je_military_character_count
+							add = 1
+						}
+					}
+				}
+				set_variable = {
+					name = je_military_influence_var
+					value = var:je_senior_military_character_count
+				}
+				change_variable = {
+					name = je_military_influence_var
+					divide = var:je_military_character_count
+				}
+				if = {
+					limit = { has_modifier = wartime_measures_martial_law }
+					change_variable = {
+						name = je_military_influence_var
+						add = 0.25
+					}
+				}
+				if = {
+					limit = { has_modifier = wartime_measures_total_war }
+					change_variable = {
+						name = je_military_influence_var
+						add = 0.25
+					}
+				}
+				clamp_variable = {
+					name = je_military_influence_var
+					max = 100
+					min = 0
+				}
+			}
+			
+			#Calculate Military Desparation
+			set_variable = {
+				name = je_military_war_desperation
+				value = enemy_occupation
+			}
+			
+			#Military Coup
+			if = {
+				limit = {
+				
+					#Not already having a coup
+					NOT = { has_journal_entry = je_ip4_coup }
+					
+					#Military is not already in charge
+					ruler ?= {
+						NOR = {
+							has_role_of_type = general
+							has_role_of_type = admiral
+						}
+					}
+					
+					#Desperate situation
+					custom_tooltip = {
+						text = military_influence_80.tt
+						var:je_military_influence_var >=80
+					}
+					custom_tooltip = {
+						text = war_desperation_80.tt
+						var:je_military_war_desperation >=80
+					}
+					
+					#Eligible Coup Plotter
+					any_scope_character = {
+						is_ruler_of_own_country = no
+						OR = {
+							has_role_of_type = general
+							has_role_of_type = admiral
+						}
+						loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
+						commander_coup_strength >= { # Commander can plausibly coup the government with help
+							value = owner.country_coup_resistance
+							multiply = 0.9
+						}
+					}
+					
+				}
+				ordered_scope_character = {
+					limit = {
+						is_ruler_of_own_country = no
+						OR = {
+							has_role_of_type = general
+							has_role_of_type = admiral
+						}
+						loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
+						commander_coup_strength >= { # Commander can plausibly coup the government with help
+							value = owner.country_coup_resistance
+							multiply = 0.9
+						}
+					}
+					order_by = prominence
+					position = 0
+					check_range_bounds = no
+					create_manual_coup_effect = yes
+				}
+			}
+
 			#Effect of propaganda
 			if = { 
 				limit = { has_modifier = wartime_measures_propaganda }
@@ -149,19 +318,22 @@ je_war_system = {
 		}
 		
 		random_events = {
-			4 = 0
+			9 = 0
 			
 			#Civil Disobedience
 			#1 = war_system.4
 			
 			#Protest against fighting brother states
-			#1 = war_system.5
+			1 = war_system.5
 			
 			#Criticism of the Military
 			#1 = war_system.6
 			
 			#Military Unrest
 			#1 = war_system.7
+			
+			#War Crimes
+			1 = war_crimes.1
 			
 		}
 		
