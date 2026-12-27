@@ -106,6 +106,8 @@ je_post_coup_consolidation_system = {
 						OR = {
 							is_same_interest_group_type = root.ruler.interest_group
 							is_in_government = yes
+							is_interest_group_type = ig_armed_forces
+							is_interest_group_type = ig_intelligentsia
 						}
 					}
 					NOT = {
@@ -155,6 +157,8 @@ je_post_coup_consolidation_system = {
 					OR = {
 						is_same_interest_group_type = root.ruler.interest_group
 						is_in_government = yes
+						is_interest_group_type = ig_armed_forces
+						is_interest_group_type = ig_intelligentsia
 					}
 				}
 				NOR = {
@@ -187,6 +191,14 @@ je_post_coup_consolidation_system = {
 		set_variable = {
 			name = coup_stability_level
 			value = 100
+		}
+		set_variable = {
+			name = coup_legitimacy_level
+			value = 100
+		}
+		set_variable = {
+			name = coup_turmoil_level
+			value = country_turmoil
 		}
 		
 	}
@@ -309,6 +321,8 @@ je_post_coup_consolidation_system = {
 			
 			#Clear variables
 			remove_variable = coup_stability_level
+			remove_variable = coup_legitimacy_level
+			remove_variable = coup_turmoil_level
 			
 		}
 	}
@@ -357,6 +371,8 @@ je_post_coup_consolidation_system = {
 			
 			#Clear variables
 			remove_variable = coup_stability_level
+			remove_variable = coup_legitimacy_level
+			remove_variable = coup_turmoil_level
 			
 		}
 	}
@@ -389,6 +405,27 @@ je_post_coup_consolidation_system = {
 			#Counter Coup
 			custom_tooltip = {
 				text = counter_coup_effect.tt
+				ordered_scope_character = {
+					limit = {
+						is_ruler_of_own_country = no
+						OR = {
+							has_role_of_type = general
+							has_role_of_type = admiral
+						}
+					}
+					order_by = prominence
+					position = 0
+					check_range_bounds = no
+					set_variable = coup_leader_character
+					set_character_as_ruler_cwe = yes
+					save_scope_as = popular_ruler_scope
+					owner ?= {
+						send_interface_message = {
+							title = counter_coup_effect.t
+							desc = counter_coup_effect.d
+						}
+					}
+				}
 				scope:post_coup_consolidation_candidate_1 ?= { 
 					random_list = { 
 						1 = { kill_character = yes }
@@ -399,16 +436,6 @@ je_post_coup_consolidation_system = {
 					}
 				}
 			}
-			ordered_scope_character = {
-				limit = {
-					character_is_potential_counter_coupist = yes
-				}
-				order_by = prominence
-				position = 0
-				check_range_bounds = no
-				set_variable = coup_leader_character
-				set_character_as_ruler_cwe = yes
-			}
 			
 			#Leadership struggles continue
 			custom_tooltip = {
@@ -418,6 +445,76 @@ je_post_coup_consolidation_system = {
 			
 			#Clear variables
 			remove_variable = coup_stability_level
+			remove_variable = coup_legitimacy_level
+			remove_variable = coup_turmoil_level
+			
+		}
+	}
+	
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_standard_failure_conclusion_desc
+		color = "blue_negative"
+		trigger = {
+			
+			#Counter Coup
+			custom_tooltip = {
+				text = coup_legitimacy_level_is_0.tt
+				has_variable = coup_legitimacy_level
+				var:coup_legitimacy_level = 0
+			}
+			
+		}
+		effect = {
+			
+			#Clean up modifiers
+			hidden_effect = {
+				every_scope_character = {
+					limit = { has_modifier = leadership_contender_modifier }
+					remove_modifier = leadership_contender_modifier
+				}
+			}
+			
+			#Popular Revolution
+			custom_tooltip = {
+				text = popular_revolution_coup.tt
+				ordered_interest_group = {
+					limit = {
+						is_in_government = no
+					}
+					order_by = ig_clout
+					position = 0
+					check_range_bounds = no
+					save_scope_as = prominent_ig_scope
+				}
+				ordered_scope_character = {
+					limit = {
+						has_role_of_type = politician
+						interest_group ?= {
+							is_same_interest_group_type = scope:prominent_ig_scope
+						}
+					}
+					order_by = prominence
+					position = 0
+					check_range_bounds = no
+					set_character_as_ruler_cwe = yes
+					save_scope_as = popular_ruler_scope
+					owner ?= {
+						send_interface_message = {
+							title = popular_revolution_coup.t
+							desc = popular_revolution_coup.d
+						}
+					}
+				}
+				set_variable = civil_war_country_var
+				add_journal_entry = { type = je_provisional_government_system }
+			}
+			
+			#Clear variables
+			remove_variable = coup_stability_level
+			remove_variable = coup_legitimacy_level
+			remove_variable = coup_turmoil_level
 			
 		}
 	}
@@ -498,6 +595,71 @@ je_post_coup_consolidation_system = {
 				}
 				clamp_variable = {
 					name = coup_stability_level
+					max = 100
+					min = 0
+				}
+			}
+			
+			#Calculate Coup Legitimacy
+			if = {
+				limit = {
+					has_variable = coup_legitimacy_level
+				}
+				every_interest_group = {
+					limit = {
+						is_in_government = no
+						OR = {
+							ig_approval < 0
+							law_stance = {
+								law = law_type:law_democratic_legislature
+								value >= approve
+							}
+						}
+						NAND = {
+							enacting_any_law = yes
+							law_stance = {
+								law = owner.currently_enacting_law.type
+								value > neutral
+							}
+						}
+					}
+					if = {
+						limit = { is_powerful = yes }
+						owner ?= {
+							change_variable = {
+								name = coup_legitimacy_level
+								add = -2
+							}
+						}
+					}
+					else_if = {
+						limit = { is_marginal = no }
+						owner ?= {
+							change_variable = {
+								name = coup_legitimacy_level
+								add = -1
+							}
+						}
+					}
+				}
+				clamp_variable = {
+					name = coup_legitimacy_level
+					max = 100
+					min = 0
+				}
+			}
+			
+			#Calculate Coup Turmoil
+			if = {
+				limit = {
+					has_variable = coup_turmoil_level
+				}
+				set_variable = {
+					name = coup_turmoil_level
+					value = country_turmoil
+				}
+				clamp_variable = {
+					name = coup_turmoil_level
 					max = 100
 					min = 0
 				}
