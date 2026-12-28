@@ -7,145 +7,31 @@ orchestrate_coup = {
 	show_effect_in_tooltip = yes
 	
 	selectable = {
+		
+		#THIS is not decentralized
 		NOT = { is_country_type = decentralized }
-		is_revolutionary = no
+		
+		#THIS and Target are not revolutionary
+		is_revolutionary = no is_secessionist = no is_warlord_state = no
+		
 	}
 
 	potential = {
 	
+		#THIS has Spy Agency
 		hidden_trigger = { has_journal_entry = je_secret_police_system }
 	
 		#THIS has spies in TARGET
-		has_diplomatic_pact = {
-			who = scope:target_country
-			type = conduct_hostile_espionage
-			is_initiator = yes
-		}
+		has_diplomatic_pact = { who = scope:target_country type = conduct_hostile_espionage is_initiator = yes }
 		
 	}
 	
 	possible = {
 		
-		#THIS is more powerful than TARGET
-		country_rank > scope:target_country.country_rank
-		army_size > scope:target_country.army_size
-		
-		#Not at war
-		NOT = { has_war_with = scope:target_country }
-		
-		#TARGET has favourable environment for coup
-		scope:target_country = { 
-		
-			#Not already fired
-			NOR = {
-				hidden_trigger = { has_variable = coup_event_active }
-				has_journal_entry = je_ip4_coup
-			}
-			
-			# Election grace period
-			NOT = { has_free_government_reform = yes }
-			
-			#Inherent protections
-			OR = {
-				AND = { 
-					institution_investment_level = { institution = institution_espionage value = 5 }
-					OR = { 
-						government_legitimacy < 20
-						country_turmoil >= 0.50
-					}
-				}
-				AND = { 
-					institution_investment_level = { institution = institution_espionage value = 4 }
-					OR = { 
-						government_legitimacy < 40
-						country_turmoil >= 0.40
-					}
-				}
-				AND = { 
-					institution_investment_level = { institution = institution_espionage value = 3 }
-					OR = { 
-						government_legitimacy < 60
-						country_turmoil >= 0.30
-					}
-				}
-				AND = { 
-					institution_investment_level = { institution = institution_espionage value = 2 }
-					OR = { 
-						government_legitimacy < 80
-						country_turmoil >= 0.20
-					}
-				}
-				AND = { 
-					institution_investment_level = { institution = institution_espionage value = 1 }
-					OR = { 
-						government_legitimacy < 100
-						country_turmoil >= 0.10
-					}
-				}
-				AND = { 
-					NOT = { has_institution = institution_espionage }
-					government_legitimacy < 50
-					country_turmoil >= 0.01
-				}
-			}
-			
-			#Favourable lobby
-			any_political_lobby = {
-				OR = {
-					is_political_lobby_type = lobby_pro_country
-					is_political_lobby_type = lobby_pro_overlord
-				}
-				custom_tooltip = {
-					text = lobby_is_friendly_tt
-					target = ROOT
-				}
-				save_temporary_scope_as = relevant_lobby
-			}
-			
-			#Coup character
-			any_scope_character = {
-				OR = {
-					has_role_of_type = general
-					has_role_of_type = admiral
-				}
-				hidden_trigger = {
-					has_variable = monthly_cached_commander_coup_strength
-				}
-				custom_tooltip = {
-					text = ig_in_pro_country_lobby_tt
-					interest_group ?= {
-						is_member_of_any_lobby = yes
-						any_political_lobby = {
-							scope:relevant_lobby ?= this
-						}
-					}
-				}
-				is_busy = no
-				loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
-				trigger_if = {
-					limit = {
-						has_variable = monthly_cached_commander_coup_strength
-					}
-					custom_tooltip = {
-						text = coup_strength_greater_than_coup_resistance_tt
-						var:monthly_cached_commander_coup_strength >= {
-							value = scope:target_country.country_coup_resistance
-						}
-					}
-				}
-			}
-			
-			#Not already fired
-			NOT = { has_variable = coup_event_active }
-			NOT = { has_variable = coup_cooldown_var }
-			NOT = { has_variable = coup_immunity }
-			
-		}
-		
-		#Has diplomats
-		NOR = { 
-			has_diplomats_expelled = scope:target_country
-			scope:target_country = { has_diplomats_expelled = scope:actor }
+		#Cooldown
+		custom_tooltip = {
+			text = secret_police_action_timer.tt
+			NOT = { has_variable = secret_police_action_timer }
 		}
 		
 		#Has enough action points
@@ -155,10 +41,101 @@ orchestrate_coup = {
 			root.var:secret_police_action_points > 50
 		}
 		
-		#Cooldown
-		custom_tooltip = {
-			text = secret_police_action_timer.tt
-			NOT = { has_variable = secret_police_action_timer }
+		#THIS is more powerful than TARGET
+		country_rank > scope:target_country.country_rank
+		army_size > scope:target_country.army_size
+		
+		#THIS is not at war with TARGET
+		NOT = { has_war_with = scope:target_country }
+		
+		#TARGET can have a coup
+		NOR = {
+			hidden_trigger = { has_variable = coup_event_active }
+			has_journal_entry = je_ip4_coup
+			has_journal_entry = je_post_coup_consolidation_system
+		}
+		
+		#Has diplomats
+		NOR = {
+			has_diplomats_expelled = scope:target_country
+			scope:target_country = { has_diplomats_expelled = scope:actor }
+		}
+		
+		#TARGET has favourable environment for coup
+		OR = {
+			
+			#Direct Coup - Possible if Foreign Influence is Strong
+			AND = {
+				OR = { 
+					has_diplomatic_pact = { who = scope:target_country type = military_cooperation_agreement is_initiator = yes }
+					has_diplomatic_pact = { who = scope:target_country type = dominate_politics is_initiator = yes }
+				}
+				scope:target_country = {
+					any_scope_character = {
+						OR = {
+							has_role_of_type = general
+							has_role_of_type = admiral
+						}
+						interest_group ?= {
+							is_marginal = no
+							is_same_interest_group_type = scope:actor.ruler.interest_group
+							NOT = { is_same_interest_group_type = scope:target_country.ruler.interest_group }
+						}
+					}
+				}
+			}
+			
+			#Indirect Coup - All other cases
+			scope:target_country = {
+		
+				#Favourable lobby
+				any_political_lobby = {
+					OR = {
+						is_political_lobby_type = lobby_pro_country
+						is_political_lobby_type = lobby_pro_overlord
+					}
+					custom_tooltip = {
+						text = lobby_is_friendly_tt
+						target = ROOT
+					}
+					save_temporary_scope_as = relevant_lobby
+				}
+				
+				#Coup character
+				any_scope_character = {
+					OR = {
+						has_role_of_type = general
+						has_role_of_type = admiral
+					}
+					hidden_trigger = {
+						has_variable = monthly_cached_commander_coup_strength
+					}
+					custom_tooltip = {
+						text = ig_in_pro_country_lobby_tt
+						interest_group ?= {
+							is_member_of_any_lobby = yes
+							any_political_lobby = {
+								scope:relevant_lobby ?= this
+							}
+						}
+					}
+					is_busy = no
+					loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
+					trigger_if = {
+						limit = {
+							has_variable = monthly_cached_commander_coup_strength
+						}
+						custom_tooltip = {
+							text = coup_strength_greater_than_coup_resistance_tt
+							var:monthly_cached_commander_coup_strength >= {
+								value = scope:target_country.country_coup_resistance
+							}
+						}
+					}
+				}
+				
+			}
+		
 		}
 		
 	}
@@ -191,7 +168,7 @@ orchestrate_coup = {
 			}
 		}
 		
-		#Increase appeasement of both sides
+		#Decrease appeasement of both sides
 		add_lobby_appeasement_from_diplomacy_unidirectional = {
 			FIRST = root
 			SECOND = scope:target_country
@@ -199,80 +176,120 @@ orchestrate_coup = {
 			ANTI_AMOUNT = 4
 			FACTOR = appeasement_orchestrate_coup_started
 		}
-		ROOT = {
-			save_scope_as = coupist_lobby_country
-		}
-		scope:target_country ?= {
-			set_variable = { name = coup_sponsor value = ROOT }
-			random_political_lobby = {
-				limit = {
-					OR = {
-						is_political_lobby_type = lobby_pro_country
-						is_political_lobby_type = lobby_pro_overlord
-					}
-					custom_tooltip = {
-						text = lobby_is_friendly_tt
-						target = ROOT
-					}
+		
+		#Trigger Coup
+		if = {
+			limit = {
+				OR = {
+					has_diplomatic_pact = { who = scope:target_country type = military_cooperation_agreement is_initiator = yes }
+					has_diplomatic_pact = { who = scope:target_country type = dominate_politics is_initiator = yes }
 				}
-				save_scope_as = relevant_lobby
 			}
-			ordered_scope_character = {
-				limit = {
-					OR = {
-						has_role_of_type = general
-						has_role_of_type = admiral
-					}
-					hidden_trigger = {
-						has_variable = monthly_cached_commander_coup_strength
-					}
-					custom_tooltip = {
-						text = ig_in_pro_country_lobby_tt
+			scope:target_country ?= {
+				ordered_scope_character = {
+					limit = {
+						OR = {
+							has_role_of_type = general
+							has_role_of_type = admiral
+						}
 						interest_group ?= {
-							is_member_of_any_lobby = yes
-							any_political_lobby = {
-								scope:relevant_lobby ?= this
-							}
+							is_marginal = no
+							is_same_interest_group_type = scope:actor.ruler.interest_group
+							NOT = { is_same_interest_group_type = scope:target_country.ruler.interest_group }
 						}
 					}
-					is_busy = no
-					loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
-					trigger_if = {
-						limit = {
+					order_by = popularity
+					position = 0
+					save_scope_as = military_coupist
+					hidden_effect = {
+						add_modifier = { name = manchurian_candidate }
+						set_home_country = scope:actor
+					}
+					owner ?= { 
+						set_variable = { name = coup_event_active months = 1 }
+						trigger_event = { id = revolution_system.36 } 
+					}
+				}
+			}
+		}
+		else = {
+			ROOT = {
+				save_scope_as = coupist_lobby_country
+			}
+			scope:target_country ?= {
+				set_variable = { name = coup_sponsor value = ROOT }
+				random_political_lobby = {
+					limit = {
+						OR = {
+							is_political_lobby_type = lobby_pro_country
+							is_political_lobby_type = lobby_pro_overlord
+						}
+						custom_tooltip = {
+							text = lobby_is_friendly_tt
+							target = ROOT
+						}
+					}
+					save_scope_as = relevant_lobby
+				}
+				ordered_scope_character = {
+					limit = {
+						OR = {
+							has_role_of_type = general
+							has_role_of_type = admiral
+						}
+						hidden_trigger = {
 							has_variable = monthly_cached_commander_coup_strength
 						}
 						custom_tooltip = {
-							text = coup_strength_greater_than_coup_resistance_tt
-							var:monthly_cached_commander_coup_strength >= {
-								value = scope:target_country.country_coup_resistance
+							text = ig_in_pro_country_lobby_tt
+							interest_group ?= {
+								is_member_of_any_lobby = yes
+								any_political_lobby = {
+									scope:relevant_lobby ?= this
+								}
+							}
+						}
+						is_busy = no
+						loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
+						trigger_if = {
+							limit = {
+								has_variable = monthly_cached_commander_coup_strength
+							}
+							custom_tooltip = {
+								text = coup_strength_greater_than_coup_resistance_tt
+								var:monthly_cached_commander_coup_strength >= {
+									value = scope:target_country.country_coup_resistance
+								}
 							}
 						}
 					}
-				}
-				order_by = popularity
-				position = 0
-				save_scope_as = orchestrated_coupist
-			}
-			if = {
-				limit = {
-					exists = scope:orchestrated_coupist
-				}
-				custom_tooltip = {
-					text = begin_coup_tt
+					order_by = popularity
+					position = 0
+					save_scope_as = orchestrated_coupist
 				}
 				if = {
 					limit = {
 						exists = scope:orchestrated_coupist
 					}
-					create_coup_event_from_character = {
-						CHARACTER = scope:orchestrated_coupist
+					custom_tooltip = {
+						text = begin_coup_tt
+					}
+					if = {
+						limit = {
+							exists = scope:orchestrated_coupist
+						}
+						create_coup_event_from_character = {
+							CHARACTER = scope:orchestrated_coupist
+						}
 					}
 				}
-			}
-			else = {
-				custom_tooltip = begin_coup_scopeless_tt
+				else = {
+					custom_tooltip = begin_coup_scopeless_tt
+				}
 			}
 		}
+		
+		#Add infamy
 		if = {
 			limit = {
 				scope:target_country = {
@@ -390,19 +407,13 @@ orchestrate_coup = {
 
 		requirement_to_maintain = {
 			trigger = {
+				
 				has_diplomatic_relevance = scope:target_country
-			}
-		}
-
-		requirement_to_maintain = {
-			trigger = {
-				custom_tooltip = {
-					text = "DIPLOMATIC_PACT_REQUIREMENT_NOT_DECENTRALIZED"
-					NOT = { is_country_type = decentralized }
-					scope:target_country = {
-						NOT = { is_country_type = decentralized }
-					}
-				}
+				
+				#THIS and TARGET are independent
+				is_sufficiently_independent = yes
+				scope:target_country = { is_sufficiently_independent = yes }
+				
 			}
 		}
 
@@ -433,23 +444,6 @@ orchestrate_coup = {
 		requirement_to_maintain = {
 			trigger = {
 				custom_tooltip = {
-					text = "HAS_PRO_LOBBY"
-					scope:target_country ?= {
-						any_political_lobby = {
-							OR = {
-								is_political_lobby_type = lobby_pro_country
-								is_political_lobby_type = lobby_pro_overlord
-							}
-							target = ROOT
-						}
-					}
-				}
-			}
-		}
-
-		requirement_to_maintain = {
-			trigger = {
-				custom_tooltip = {
 					text = "COUP_IS_ONGOING_TT"
 					OR = {
 						NOT = {
@@ -462,9 +456,23 @@ orchestrate_coup = {
 							has_variable = coup_sponsor
 							var:coup_sponsor ?= ROOT
 						}
+						scope:target_country ?= {
+							has_variable = coup_event_active
+						}
 					}
 				}
 			}
+		}
+
+		actor_can_break = {
+			
+			custom_tooltip = {
+				text = "COUP_IS_NOT_ONGOING_TT"
+				scope:target_country ?= {
+					NOT = { has_variable = coup_event_active }
+				}
+			}
+		
 		}
 
 		manual_break_effect = {
@@ -496,6 +504,7 @@ orchestrate_coup = {
 				set_variable = orchestrate_coup_aborted
 			}
 		}
+		
 	}
 
 	ai = {
@@ -504,7 +513,7 @@ orchestrate_coup = {
 
 			if = {
 				limit = {
-					country_rank >= rank_value:major_power
+					country_rank >= rank_value:great_power
 				}
 				add = 0.1
 			}

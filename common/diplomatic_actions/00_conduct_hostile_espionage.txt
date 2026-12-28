@@ -69,10 +69,10 @@
 		}
 		
 		#THIS is not friendly with Target
-		custom_tooltip = {
-			text = DIPLO_ACTION_RELATIONS_NEUTRAL_OR_LESS
-			scope:target_country.relations:root < relations_threshold:cordial
-		}
+		#custom_tooltip = {
+		#	text = DIPLO_ACTION_RELATIONS_NEUTRAL_OR_LESS
+		#	scope:target_country.relations:root < relations_threshold:cordial
+		#}
 		
 	}
 	
@@ -94,6 +94,9 @@
 		
 		max_target_involvement = 1000
 		target_involvement_applies_to = source_country
+		
+		relations_progress_per_day = -5 # At -100, -1 relations
+		relations_improvement_min = -100
 		
 		income_transfer = 0.01
 		max_paying_country_income_to_transfer = 0.05
@@ -149,12 +152,12 @@
 		
 			trigger = { 
 			
+				#THIS has intelligence services
+				has_law_or_variant = law_type:law_offensive_espionage
+				
 				#THIS is not decentralized
 				NOT = { is_country_type = decentralized }
 				scope:target_country = { NOT = { is_country_type = decentralized } }
-				
-				#THIS has intelligence services
-				has_law_or_variant = law_type:law_offensive_espionage
 				
 				#THIS and Target are not revolutionary
 				is_revolutionary = no is_secessionist = no is_warlord_state = no
@@ -182,20 +185,10 @@
 				}
 				
 				#THIS is not friendly with Target
-				custom_tooltip = {
-					text = DIPLO_ACTION_RELATIONS_NEUTRAL_OR_LESS
-					scope:target_country.relations:root < relations_threshold:cordial
-				}
-				
-			}
-			
-		}
-		
-		requirement_to_maintain = { 
-		
-			trigger = { 
-			
-				NOT = { is_in_same_power_bloc = scope:target_country }
+				#custom_tooltip = {
+				#	text = DIPLO_ACTION_RELATIONS_NEUTRAL_OR_LESS
+				#	scope:target_country.relations:root < relations_threshold:cordial
+				#}
 				
 			}
 			
@@ -1507,6 +1500,37 @@ conduct_hostile_espionage_9 = {
 			}
 		}
 		
+		#Create Lobby
+		if = {
+			limit = {
+				scope:target_country = {
+					NOT = {
+						any_political_lobby = {
+							OR = {
+								is_political_lobby_type = lobby_pro_country
+								is_political_lobby_type = lobby_pro_overlord
+							}
+							custom_tooltip = {
+								text = lobby_is_friendly_tt
+								target = scope:actor
+							}
+						}
+					}
+				}
+			}
+			scope:target_country = {
+				create_political_lobby = {
+					type = lobby_pro_country
+					target = scope:actor
+					add_interest_group = scope:actor.ruler.interest_group
+				}
+			}
+			change_infamy = 5
+		}
+		else = {
+			change_infamy = 1
+		}
+		
 		#Increase appeasement of both sides
 		add_lobby_appeasement_from_diplomacy_unidirectional = { 
 			FIRST = scope:target_country
@@ -1518,9 +1542,6 @@ conduct_hostile_espionage_9 = {
 		
 		#Chance of Creating Public Paranoia in TARGET
 		scope:target_country = { effect_trigger_public_paranoia = yes }
-		
-		#Gain infamy
-		change_infamy = 5
 		
 	}
 	
@@ -1845,7 +1866,7 @@ conduct_hostile_espionage_12 = {
 		scope:target_country = {
 			any_scope_character = {
 				has_role_of_type = politician
-				interest_group = { 
+				interest_group ?= { 
 					is_in_government = no
 					is_same_interest_group_type = scope:actor.ruler.interest_group
 				}
