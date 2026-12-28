@@ -59,3 +59,294 @@ constitutional_monarchy_system.1 = {
 	}
 
 }
+
+# Find Monarch
+constitutional_monarchy_system.2 = {
+    type = country_event
+
+    title = find_monarch_choice.t 										# Title of the event; ADD LOCALISATION
+    desc = find_monarch_choice.d 										# Description of the event; ADD LOCALISATION
+    flavor = find_monarch_choice.f 										# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    event_image = { texture = "unspecific_ruler_speaking_to_people" }
+
+    icon = "gfx/interface/icons/event_icons/event_portrait.dds" 	# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 	# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {
+		
+		#Triggered by event
+		
+    }
+	
+	immediate = {
+		
+		#Mark monarch
+		ordered_scope_character = {
+			limit = { 
+				has_role_of_type = magnate
+				is_noble = yes
+				is_adult = yes
+				culture ?= { is_primary_culture_of = ROOT }
+			}
+			order_by = popularity
+			position = 0
+			check_range_bounds = no
+			save_scope_as = potential_local_monarch_scope
+		}
+		
+		#Mark
+		save_scope_as = inviting_country
+		
+	}
+	
+	cancellation_trigger = {
+		any_scope_character = {
+			OR = {
+				has_role = character_role_monarch
+				AND = {
+					has_role = character_role_prince
+					has_potential_to_become_monarch = yes
+				}
+			}
+		}
+	}
+    
+    option = {
+		name = find_monarch_choice.option.1
+		trigger = {
+			scope:potential_local_monarch_scope ?= {
+				has_role_of_type = magnate
+				is_noble = yes
+				is_adult = yes
+			}
+		}
+		highlighted_option = yes
+		
+		#Appoint Local Magnate as Monarch
+		custom_tooltip = {
+			text = crown_a_local_magnate.tt
+			scope:potential_local_monarch_scope ?= {
+				set_character_as_monarch = yes
+				save_scope_as = monarch_scope
+			}
+			trigger_event = { id = constitutional_monarchy_system.1 }
+		}
+		
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = {
+					ruler ?= {
+						OR = {
+							is_historical = yes 
+							character_is_democratic = yes
+						}
+					}
+				}
+				add = -100 
+			}
+		}
+	}
+
+	option = {
+		name = find_monarch_choice.option.2
+		default_option = yes
+		
+		#Find Foreign Monarch
+		every_country = {
+			limit = {
+				NOT = { THIS = ROOT }
+				country_has_potential_monarch_to_export = yes
+			}
+			trigger_event = { id = constitutional_monarchy_system.3 }
+		}
+		
+		ai_chance = {
+			base = 50
+		}
+	}
+
+}
+
+# Find Monarch
+constitutional_monarchy_system.3 = {
+    type = country_event
+	placement = scope:inviting_country
+
+    title = find_monarch_invitation.t 										# Title of the event; ADD LOCALISATION
+    desc = find_monarch_invitation.d 										# Description of the event; ADD LOCALISATION
+    flavor = find_monarch_invitation.f 										# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    gui_window = event_window_1char_tabloid
+
+	left_icon = scope:potential_monarch_scope
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	on_opened_soundeffect = "event:/SFX/Events/misc/2Characters"
+
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {
+		
+		#Triggered by event
+		
+    }
+	
+	immediate = {
+		
+		#Mark monarch
+		random_scope_character = {
+			limit = { 
+				OR = {
+					AND = { 
+						has_role_of_type = magnate
+						is_noble = yes
+					}
+					AND = {
+						has_role = character_role_prince
+						has_potential_to_become_monarch = no
+					}
+				}
+				is_adult = yes
+				culture ?= { shares_heritage_trait_group_with_any_primary_culture = scope:inviting_country }
+				religion ?= { is_state_religion = scope:inviting_country }
+			}
+			save_scope_as = potential_monarch_scope
+		}
+		
+		save_scope_as = sending_country
+		
+	}
+	
+	cancellation_trigger = {
+		OR = {
+			NOT = { exists = scope:inviting_country }
+			NOT = { exists = scope:potential_monarch_scope }
+		}
+	}
+    
+    option = {
+		name = find_monarch_invitation.option.1
+		highlighted_option = yes
+		default_option = yes
+		
+		#Send Offer
+		scope:inviting_country ?= {
+			trigger_event = { id = constitutional_monarchy_system.4 }
+		}
+		
+		ai_chance = {
+			base = 100
+		}
+	}
+
+	option = {
+		name = find_monarch_invitation.option.2
+		
+		add_radicals = {
+			value = small_radicals
+			interest_group = scope:potential_monarch_scope.interest_group
+		}
+		
+		ai_chance = {
+			base = 0
+		}
+	}
+
+}
+
+# Find Monarch
+constitutional_monarchy_system.4 = {
+    type = country_event
+	placement = scope:sending_country
+
+    title = find_monarch_offer.t 											# Title of the event; ADD LOCALISATION
+    desc = find_monarch_offer.d 											# Description of the event; ADD LOCALISATION
+    #flavor = find_monarch_offer.f 											# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    gui_window = event_window_1char_tabloid
+
+	left_icon = scope:potential_monarch_scope
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	on_opened_soundeffect = "event:/SFX/Events/misc/2Characters"
+
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {
+		
+		#Triggered by event
+		
+    }
+	
+	immediate = {
+		
+	}
+	
+	cancellation_trigger = {
+		OR = {
+			NOT = { exists = scope:sending_country }
+			NOT = { exists = scope:potential_monarch_scope }
+			any_scope_character = {
+				OR = { 
+					has_role = character_role_monarch
+					AND = { 
+						has_role = character_role_prince
+						has_potential_to_become_monarch = yes
+					}
+				}
+			}
+		}
+	}
+    
+    option = {
+		name = find_monarch_offer.option.1
+		highlighted_option = yes
+		default_option = yes
+		
+		#Accept Offer
+		custom_tooltip = {
+			text = crown_a_foreign_magnate.tt
+			scope:potential_monarch_scope ?= {
+				add_modifier = { name = manchurian_candidate }
+				set_home_country = owner
+				transfer_character = ROOT
+				set_character_as_monarch = yes
+				save_scope_as = monarch_scope
+			}
+			trigger_event = { id = constitutional_monarchy_system.1 }
+		}
+		
+		#Gain relations
+		change_relations = {
+			country = scope:sending_country
+			value = 100
+		}
+		
+		ai_chance = {
+			base = 100
+		}
+	}
+
+	option = {
+		name = find_monarch_offer.option.2
+		
+		#Lose relations
+		change_relations = {
+			country = scope:sending_country
+			value = -20
+		}
+		
+		ai_chance = {
+			base = 0
+		}
+	}
+
+}
