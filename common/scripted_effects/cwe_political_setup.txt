@@ -2367,8 +2367,52 @@ apply_cwe_war_start_effects = {
 
 effect_imprison_character = {
 
+	if = {
+		limit = { is_ruler_of_own_country = yes }
+		owner ?= {
+			if = {
+				limit = { exists = heir }
+				heir ?= { set_character_as_ruler_cwe = yes }
+			}
+			else_if = {
+				limit = {
+					any_scope_character = { 
+						has_role_of_type = politician
+						interest_group ?= { is_in_government = yes }
+						is_ruler_of_own_country = no
+						NOT = { has_trait = character_ineligible_as_office_holder }
+					}
+				}
+				ordered_scope_character = {
+					limit = {
+						has_role_of_type = politician
+						interest_group ?= { is_in_government = yes }
+						is_ruler_of_own_country = no
+						NOT = { has_trait = character_ineligible_as_office_holder }
+					}
+					order_by = prominence
+					position = 0
+					check_range_bounds = no
+					set_character_as_ruler_cwe = yes
+				}
+			}
+			else = {
+				ordered_scope_character = {
+					limit = {
+						has_role_of_type = politician
+						is_ruler_of_own_country = no
+						NOT = { has_trait = character_ineligible_as_office_holder }
+					}
+					order_by = this.interest_group.ig_clout
+					position = 0
+					check_range_bounds = no
+					set_character_as_ruler_cwe = yes
+				}
+			}
+		}
+	}
 	replace_character_roles = { add = { character_role_prisoner } remove_all = yes }
-	add_modifier = { name = convicted_character years = 10 }
+	if = { limit = { NOT = { has_modifier = convicted_character } } add_modifier = { name = convicted_character years = 10 } }
 	if = { limit = { NOT = { has_trait = character_ineligible_as_office_holder } } add_trait = character_ineligible_as_office_holder }
 
 }
