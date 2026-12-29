@@ -2848,3 +2848,202 @@ united_nations.32 = {
     }
 
 }
+
+### ICC War Trials ###
+
+#War Trials - Vote
+united_nations.33 = {
+	type = country_event
+	placement = scope:ICC_war_trials_target
+	
+	title = ICC_War_Trials_Vote.t
+    desc = ICC_War_Trials_Vote.d
+    flavor = ICC_War_Trials_Vote.f
+
+	event_image = { texture = "cwe_united_nations" }
+
+    icon = "gfx/interface/icons/event_icons/united_nations.dds" 	# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 	# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
+
+	trigger = {
+		
+		#Triggered by event
+		
+	}
+
+	immediate = {
+		
+	}
+	
+	option = {
+        name = ICC_War_Trials_Vote.option.1
+		
+		scope:ICC_war_trials_target ?= {
+			if = { 
+				limit = { has_variable = ICC_War_Trials_Vote_Tally }
+				change_variable = {
+					name = ICC_War_Trials_Vote_Tally
+					add = 1
+				}
+			}
+			change_relations = {
+				country = ROOT
+				value = -50
+			}
+		}
+		
+		ai_chance = {
+			base = 75
+			modifier = {
+				trigger = {
+					scope:ICC_war_trials_target ?= { relations:root < relations_threshold:neutral }
+				}
+				add = 25
+			}
+		}
+    }
+	
+	option = {
+        name = ICC_War_Trials_Vote.option.2
+		
+		if = {
+			limit = { has_modifier = unsc_permanent_member }
+			custom_tooltip = {
+				text = UNSC_Veto_Resolution.tt
+				scope:ICC_war_trials_target ?= {
+					set_variable = { name = ICC_War_Trials_Vote_Vetoed months = 2 }
+				}
+				save_scope_as = ICC_War_Trials_Vote_Vetoer
+				every_country = {
+					limit = {
+						OR = {
+							has_modifier = unsc_permanent_member
+							has_modifier = unsc_non_permanent_member
+							scope:ICC_war_trials_target ?= this
+						} 
+					}
+					send_interface_message = {
+						title = ICC_War_Trials_Veto.t
+						desc = ICC_War_Trials_Veto.d
+					}
+				}
+			}
+		}
+		scope:ICC_war_trials_target ?= {
+			if = { 
+				limit = { has_variable = ICC_War_Trials_Vote_Tally }
+				change_variable = {
+					name = ICC_War_Trials_Vote_Tally
+					add = -1
+				}
+			}
+			change_relations = {
+				country = ROOT
+				value = 25
+			}
+		}
+		
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = {
+					scope:ICC_war_trials_target ?= { relations:root < relations_threshold:neutral }
+				}
+				add = -25
+			}
+		}
+    }
+
+}
+
+#War Trials - Result
+united_nations.34 = {
+	type = country_event
+	
+	title = ICC_War_Trials_Success.t
+    desc = ICC_War_Trials_Success.d
+    flavor = ICC_War_Trials_Success.f
+
+	event_image = { texture = "cwe_united_nations" }
+
+    icon = "gfx/interface/icons/event_icons/united_nations.dds" 	# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 	# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
+
+	trigger = {
+		
+	}
+	
+	cancellation_trigger = {
+		
+		NAND = {
+			has_variable = ICC_War_Trials_Vote_Tally
+			NOT = { has_variable = ICC_War_Trials_Vote_Vetoed }
+			var:ICC_War_Trials_Vote_Tally > 0
+		}
+		
+	}
+
+	immediate = {
+		
+		save_scope_as = ICC_war_trials_target
+		
+	}
+	
+	option = {
+        name = ICC_War_Trials_Success.option.1
+		
+		#ICC War Trials Succeeded
+		if = {
+			limit = {
+				has_variable = ICC_War_Trials_Vote_Tally
+				NOT = { has_variable = ICC_War_Trials_Vote_Vetoed }
+				var:ICC_War_Trials_Vote_Tally > 0
+			}
+			
+			#Imprison all War Criminals
+			every_scope_character = {
+				limit = { has_trait = war_criminal }
+				effect_imprison_character = yes
+			}
+			every_subject_or_below = {
+				limit = { is_sufficiently_independent = no }
+				every_scope_character = {
+					limit = { has_trait = war_criminal }
+					effect_imprison_character = yes
+				}
+			}
+			
+			#National humiliation
+			add_modifier = { 
+				name = national_humiliation 
+				years = 5
+				is_decaying = yes 
+			}
+			
+		}
+		
+		#Notify
+		every_country = {
+			limit = { 
+				OR = { 
+					has_modifier = unsc_permanent_member
+					has_modifier = unsc_non_permanent_member
+				} 
+			}
+			send_interface_message = {
+				title = ICC_War_Trials_Success.t
+				desc = ICC_War_Trials_Success.d
+			}
+		}
+		
+		#Clear variables
+		remove_variable = ICC_War_Trials_Vote_Tally
+		remove_variable = ICC_War_Trials_Vote_Vetoed
+		
+    }
+
+}
