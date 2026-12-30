@@ -1,171 +1,622 @@
-je_ip4_coup = {
-	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+je_pro_lobby_opportunity = {
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	icon = "gfx/interface/icons/relations_icons/friendly.dds"
 
 	group = je_group_crises
+	#dlc = dlc010
 
-	scripted_progress_bar = je_ip4_coup_progress_bar
+	activation_description = {
+		always = yes
+	}
+
+	timeout = 1825
 
 	immediate = {
-		random_interest_group = {
-			limit = {
-				has_variable = golpista_ig_var
-			}
-			save_scope_as = golpista_ig
-		}
-		random_scope_character = {
-			limit = {
-				has_variable = golpista_var
-			}
-			save_scope_as = golpista_general
-		}
-		if = { # Exists in case 1
-			limit = {
-				exists = currently_enacting_law
-			}
-			currently_enacting_law = {
-				save_scope_as = current_law_scope
-			}
-		}
 		random_political_lobby = {
 			limit = {
-				has_variable = coup_lobby
+				target = scope:target
+				is_political_lobby_type = lobby_pro_country
 			}
+			save_scope_as = relevant_lobby
 			target = {
-				save_scope_as = coup_lobby_country
+				save_scope_as = relevant_country
 			}
 		}
-		change_global_variable = { name = num_coups add = 1 }
-	}
-
-	on_weekly_pulse = {
-		events = {
-			ip4_coup.4
-		}
-	}
-
-	on_monthly_pulse = {
-		random_events = {
-			150 = 0
-			10 = coup_pulse_events.1
-			10 = coup_pulse_events.2
-			10 = coup_pulse_events.3
-			10 = coup_pulse_events.4
-			10 = coup_pulse_events.5
-			10 = coup_pulse_events.6
-			10 = coup_pulse_events.7
-			10 = coup_pulse_events.8
-			10 = coup_pulse_events.9
-			10 = coup_pulse_events.10
+		ROOT = {
+			set_variable = { name = pro_lobby_opportunity_target value = scope:target }
 		}
 	}
 
 	outcome = {
 		header = je_standard_completion_header
 		effect_header = je_standard_on_completion_header
-		conclusion_desc = je_standard_completion_conclusion_desc
 		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-			custom_tooltip = {
-				text = coup_progress_reached_100_tt
-				scope:journal_entry = { "scripted_bar_progress(je_ip4_coup_progress_bar)" >= 120 }
-			}
-		}
-		effect = {
-			trigger_event = { id = ip4_coup.2 popup = yes }
-			show_as_tooltip = {
-				custom_tooltip = if_coup_is_successful_tt
-				ip4_coup_victory_effect = yes
-			}
-		}
-	}
-
-	timeout = 730
-
-
-
-	outcome = {
-		header = je_standard_failure_header
-		effect_header = je_standard_on_failure_header
-		conclusion_desc = je_standard_failure_conclusion_desc
-		color = "blue_negative"
-		trigger = {
-			OR = {
-				scope:golpista_general ?= {
-					is_character_alive = no
-				}
-				scope:golpista_general ?= {
-					is_in_exile_pool = yes
-				}
-				custom_tooltip = {
-					text = coup_progress_reached_0_tt
-					scope:journal_entry = { "scripted_bar_progress(je_ip4_coup_progress_bar)" <= 0 }
-				}
-			}
-		}
-		effect = {
-			if = {
+			trigger_if = {
 				limit = {
-					scope:golpista_general ?= {
-						is_character_alive = yes
-						owner ?= root
+					has_variable = pro_lobby_proposal_defensive_pact
+				}
+				any_scope_treaty = {
+					binds = scope:target
+					any_scope_article = {
+						has_type = defensive_pact
 					}
 				}
-				trigger_event = { id = ip4_coup.3 popup = yes }
 			}
-			else = {
-				ip4_coup_cleanup_effects = yes
-			}
-			change_global_variable = { name = failed_coups add = 1 }
-		}
-	}
-	outcome = {
-		header = je_standard_failure_header
-		effect_header = je_standard_on_failure_header
-		conclusion_desc = je_standard_failure_conclusion_desc
-		color = "blue_negative"
-		flags = { timeout }
-		effect = {
-			if = {
+			trigger_if = {
 				limit = {
-					scope:golpista_general ?= {
-						is_character_alive = yes
-						owner ?= root
+					has_variable = pro_lobby_proposal_alliance
+				}
+				any_scope_treaty = {
+					binds = scope:target
+					any_scope_article = {
+						has_type = alliance
 					}
 				}
-				trigger_event = { id = ip4_coup.3 popup = yes }
 			}
-			change_global_variable = { name = failed_coups add = 1 }
+			trigger_if = {
+				limit = {
+					has_variable = pro_lobby_proposal_trade_privilege
+				}
+				any_scope_treaty = {
+					binds = scope:target
+					any_scope_article = {
+						has_type = trade_privilege
+						source_country = scope:target
+					}
+				}
+			}
+			trigger_if = {
+				limit = {
+					OR = {
+						has_variable = pro_lobby_proposal_power_bloc
+					}
+				}
+				scope:target = {
+					is_power_bloc_leader = yes
+				}
+				is_in_same_power_bloc = scope:target
+			}
+			trigger_if = {
+				limit = {
+					OR = {
+						has_variable = pro_lobby_proposal_power_bloc_invite
+					}
+				}
+				is_power_bloc_leader = yes
+				is_in_same_power_bloc = scope:target
+			}
+			trigger_if = {
+				limit = {
+					has_variable = pro_lobby_proposal_investment_agreement
+				}
+				any_scope_treaty = {
+					binds = scope:target
+					any_scope_article = {
+						has_type = foreign_investment_rights
+					}
+				}
+			}
+			trigger_if = {
+				limit = {
+					OR = {
+						has_variable = pro_lobby_proposal_military_assistance
+					}
+				}
+				any_scope_treaty = {
+					binds = scope:target
+					any_scope_article = {
+						has_type = military_assistance
+						source_country = root
+					}
+				}
+			}
+		}
+		effect = {
+			clear_pro_lobby_vars = yes
+			je_pro_lobby_opportunity_cleanup = yes
 		}
 	}
+
 	outcome = {
-		conclusion_desc = je_standard_failure_conclusion_desc
 		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
 		trigger = {
-			OR = {
-				scope:golpista_general ?= {
-					has_modifier = modifier_preempetive_coup
+			NOT = {
+				exists = scope:target
+			}
+		}
+		effect = {
+			je_pro_lobby_opportunity_cleanup = yes
+		}
+	}
+
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			clear_pro_lobby_vars = yes
+			je_pro_lobby_opportunity_cleanup = yes
+		}
+	}
+
+	weight = 1000
+}
+
+je_anti_lobby_opportunity = {
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	icon = "gfx/interface/icons/relations_icons/friendly.dds"
+
+	group = je_group_crises
+	#dlc = dlc010
+
+	activation_description = {
+		always = yes
+	}
+
+	timeout = 1825
+
+	immediate = {
+		random_political_lobby = {
+			limit = {
+				target = scope:target
+				is_political_lobby_type = lobby_anti_country
+			}
+			save_scope_as = relevant_lobby
+			target = {
+				save_scope_as = relevant_country
+			}
+		}
+		var:anti_lobby_third_party_var = {
+			save_scope_as = third_party_country
+		}
+		ROOT = {
+			set_variable = { name = anti_lobby_opportunity_target value = scope:third_party_country }
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			trigger_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_defensive_pact
 				}
-				scope:golpista_ig ?= {
-					is_secessionist = yes
+				any_scope_treaty = {
+					binds = scope:third_party_country
+					any_scope_article = {
+						has_type = defensive_pact
+					}
+				}
+			}
+			trigger_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_alliance
+				}
+				any_scope_treaty = {
+					binds = scope:third_party_country
+					any_scope_article = {
+						has_type = alliance
+					}
+				}
+			}
+			trigger_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_trade_privilege
+				}
+				any_scope_treaty = {
+					binds = scope:third_party_country
+					any_scope_article = {
+						has_type = trade_privilege
+						source_country = scope:third_party_country
+					}
+				}
+			}
+			trigger_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_power_bloc
+				}
+				scope:third_party_country = {
+					is_power_bloc_leader = yes
+				}
+				is_in_same_power_bloc = scope:third_party_country
+			}
+			trigger_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_power_bloc_invite
+				}
+				is_power_bloc_leader = yes
+				is_in_same_power_bloc = scope:third_party_country
+			}
+			trigger_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_investment_agreement
+				}
+				any_scope_treaty = {
+					binds = scope:third_party_country
+					any_scope_article = {
+						has_type = foreign_investment_rights
+					}
+				}
+			}
+			trigger_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_military_assistance
+				}
+				any_scope_treaty = {
+					binds = scope:third_party_country
+					any_scope_article = {
+						has_type = military_assistance
+						source_country = root
+					}
 				}
 			}
 		}
 		effect = {
-			ip4_coup_cleanup_effects = yes
+			clear_anti_lobby_vars = yes
+			je_anti_lobby_opportunity_cleanup = yes
 		}
 	}
 
-
-
-	status_desc = {
-
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			NOT = {
+				exists = scope:third_party_country
+			}
+		}
+		effect = {
+			je_anti_lobby_opportunity_cleanup = yes
+		}
 	}
 
-		
-    should_be_pinned_by_default_uninvolved_or_context = yes
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			clear_anti_lobby_vars = yes
+			je_anti_lobby_opportunity_cleanup = yes
+		}
+	}
 
-	transferable = no
-	can_revolution_inherit = no
+	weight = 1000
+}
 
-	weight = 100
+je_pro_lobby_demand = {
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	icon = "gfx/interface/icons/relations_icons/hostile.dds"
+
+	group = je_group_crises
+	#dlc = dlc010
+
+	activation_description = {
+		always = yes
+	}
+
+	timeout = 1825
+
+	immediate = {
+		random_political_lobby = {
+			limit = {
+				target = scope:target
+				is_political_lobby_type = lobby_pro_country
+			}
+			save_scope_as = relevant_lobby
+			target = {
+				save_scope_as = relevant_country
+			}
+		}
+		var:pro_lobby_third_party_var = {
+			save_scope_as = third_party_country
+		}
+		ROOT = {
+			set_variable = { name = pro_lobby_demand_target value = scope:third_party_country }
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			trigger_if = {
+				limit = {
+					has_variable = pro_lobby_proposal_break_alliance
+				}
+				NOT = {
+					any_scope_treaty = {
+						binds = scope:third_party_country
+						any_scope_article = {
+							has_type = alliance
+						}
+					}
+				}
+			}
+			trigger_if = {
+				limit = {
+					has_variable = pro_lobby_proposal_break_defensive_pact
+				}
+				NOT = {
+					any_scope_treaty = {
+						binds = scope:third_party_country
+						any_scope_article = {
+							has_type = defensive_pact
+						}
+					}
+				}
+			}
+			trigger_if = {
+				limit = {
+					has_variable = pro_lobby_proposal_revoke_trade_privilege
+				}
+				NOT = {
+					any_scope_treaty = {
+						binds = scope:third_party_country
+						any_scope_article = {
+							has_type = trade_privilege
+							source_country = root
+						}
+					}
+				}
+			}
+			trigger_if = {
+				limit = {
+					has_variable = pro_lobby_proposal_embargo
+				}
+				has_diplomatic_pact = {
+					who = scope:third_party_country
+					type = embargo
+					is_initiator = yes
+				}
+			}
+			trigger_else_if = {
+				limit = {
+					has_variable = pro_lobby_proposal_rivalry
+				}
+				has_diplomatic_pact = {
+					who = scope:third_party_country
+					type = rivalry
+					is_initiator = yes
+				}
+			}
+			trigger_else_if = {
+				limit = {
+					has_variable = pro_lobby_proposal_war
+				}
+				OR = {
+					has_war_with = scope:third_party_country
+					custom_tooltip = {
+						text = enforced_wargoal_on_rival_2_tt
+						has_variable = enforced_wargoal_on_enemy
+					}
+				}
+			}
+			trigger_else_if = {
+				limit = {
+					has_variable = pro_lobby_proposal_leave_power_bloc
+				}
+				NOT = {
+					is_in_same_power_bloc = scope:third_party_country
+				}
+			}
+		}
+		effect = {
+			scope:relevant_lobby = {
+				change_appeasement = {
+					amount = 3
+					factor = appeasement_lobby_request_accepted
+				}
+			}
+			clear_pro_lobby_vars = yes
+			je_pro_lobby_demand_cleanup = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			NOT = {
+				exists = scope:third_party_country
+			}
+		}
+		effect = {
+			je_pro_lobby_demand_cleanup = yes
+		}
+	}
+
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			scope:relevant_lobby = {
+				change_appeasement = {
+					amount = -5
+					factor = appeasement_lobby_request_ignored
+				}
+			}
+			clear_pro_lobby_vars = yes
+			je_pro_lobby_demand_cleanup = yes
+		}
+	}
+
+	weight = 1000
+}
+
+je_anti_lobby_demand = {
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	icon = "gfx/interface/icons/relations_icons/hostile.dds"
+
+	group = je_group_crises
+	#dlc = dlc010
+
+	activation_description = {
+		always = yes
+	}
+
+	timeout = 1825
+
+	immediate = {
+		random_political_lobby = {
+			limit = {
+				target = scope:target
+				is_political_lobby_type = lobby_anti_country
+			}
+			save_scope_as = relevant_lobby
+			target = {
+				save_scope_as = relevant_country
+			}
+		}
+		ROOT = {
+			set_variable = { name = anti_lobby_demand_target value = scope:target }
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			trigger_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_break_alliance
+				}
+				NOT = {
+					any_scope_treaty = {
+						binds = scope:target
+						any_scope_article = {
+							has_type = alliance
+						}
+					}
+				}
+			}
+			trigger_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_break_defensive_pact
+				}
+				NOT = {
+					any_scope_treaty = {
+						binds = scope:target
+						any_scope_article = {
+							has_type = defensive_pact
+						}
+					}
+				}
+			}
+			trigger_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_revoke_trade_privilege
+				}
+				NOT = {
+					any_scope_treaty = {
+						binds = scope:target
+						any_scope_article = {
+							has_type = trade_privilege
+							source_country = root
+						}
+					}
+				}
+			}
+			trigger_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_embargo
+				}
+				has_diplomatic_pact = {
+					who = scope:target
+					type = embargo
+					is_initiator = yes
+				}
+			}
+			trigger_else_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_rivalry
+				}
+				has_diplomatic_pact = {
+					who = scope:target
+					type = rivalry
+					is_initiator = yes
+				}
+			}
+			trigger_else_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_war
+				}
+				OR = {
+					has_war_with = scope:target
+					custom_tooltip = {
+						text = enforced_wargoal_on_rival_tt
+						has_variable = enforced_wargoal_on_enemy
+					}
+				}
+			}
+			trigger_else_if = {
+				limit = {
+					has_variable = anti_lobby_proposal_leave_power_bloc
+				}
+				NOT = {
+					is_in_same_power_bloc = scope:target
+				}
+			}
+		}
+		effect = {
+			scope:relevant_lobby = {
+				change_appeasement = {
+					amount = 3
+					factor = appeasement_lobby_request_accepted
+				}
+			}
+			clear_anti_lobby_vars = yes
+			je_anti_lobby_demand_cleanup = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			NAND = {
+				exists = scope:target
+				exists = scope:relevant_lobby
+			}
+		}
+		effect = {
+			je_anti_lobby_demand_cleanup = yes
+		}
+	}
+
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			scope:relevant_lobby = {
+				change_appeasement = {
+					amount = -5
+					factor = appeasement_lobby_request_ignored
+				}
+			}
+			clear_anti_lobby_vars = yes
+			je_anti_lobby_demand_cleanup = yes
+		}
+	}
+
+	weight = 1000
 }
