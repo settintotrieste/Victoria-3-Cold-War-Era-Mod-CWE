@@ -2773,44 +2773,175 @@ revolution_system.32 = {
 	
 }
 
-#War Start - Silent
+#War Start - Wartime Measures
 revolution_system.33 = {
 	type = country_event
-	hidden = yes
+
+    title = war_started.t 												# Title of the event; ADD LOCALISATION
+    desc = war_started.d 												# Description of the event; ADD LOCALISATION
+    flavor = war_started.f 												# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    event_image = { texture = "europenorthamerica_before_the_battle" }
+
+    icon = "gfx/interface/icons/event_icons/bicorne_hat.dds" 			# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 		# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
 	
 	trigger = {
 	
 		is_at_war = yes
-		NOT = { has_variable = war_effects_triggered }
+		NOT = { has_variable = wartime_state_of_emergency }
+		NOT = { has_modifier = state_of_emergency_issued }
 		
 	}
 	
 	immediate = {
 		
-		apply_cwe_war_start_effects = yes
-		set_variable = war_effects_triggered
+		set_variable = wartime_state_of_emergency
 		
 	}
+	
+	cancellation_trigger = {
+		is_at_war = no
+	}
+	
+	option = {
+        name = war_started.option.1									# Declare State of Emergency
+		highlighted_option = yes
+		
+		#State of Emergency
+		add_modifier = { name = state_of_emergency_issued }
+		
+		#Timer
+		set_variable = { name = state_of_emergency_timer months = 3 }
+		
+		#Wartime State of Emergency
+		add_journal_entry = { type = je_war_system }
+		
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					any_country = {
+						has_war_with = ROOT
+						country_rank >= root.country_rank
+					}
+				}
+				add = 100
+			}
+		}
+    }
+	
+	option = {
+        name = war_started.option.2									# No
+		default_option = yes
+		
+		#Wartime State of Emergency
+		if = {
+			limit = {
+				has_modifier = state_of_emergency_issued
+				NOT = { has_journal_entry = je_war_system }
+			}
+			add_journal_entry = { type = je_war_system }
+		}
+		
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					NOT = {
+						any_country = {
+							has_war_with = ROOT
+							country_rank >= root.country_rank
+						}
+					}
+				}
+				add = 100
+			}
+		}
+    }
 	
 }
 
-#War End - Silent
+#War End - Wartime Measures
 revolution_system.34 = {
 	type = country_event
-	hidden = yes
+
+    title = war_ended.t 												# Title of the event; ADD LOCALISATION
+    desc = war_ended.d 													# Description of the event; ADD LOCALISATION
+    flavor = war_ended.f 												# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    event_image = { texture = "europenorthamerica_before_the_battle" }
+
+    icon = "gfx/interface/icons/event_icons/bicorne_hat.dds" 			# Icon that shows on the map or the outliner
+    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear" 		# Sound effect if needed
+
+    duration = 1 # Duration to fire if triggers are met
 	
 	trigger = {
 	
-		has_variable = war_effects_triggered
+		has_variable = wartime_state_of_emergency
 		is_at_war = no
+		has_modifier = state_of_emergency_issued
 		
 	}
 	
 	immediate = {
 		
-		remove_variable = war_effects_triggered
+		remove_variable = wartime_state_of_emergency
 		
 	}
+	
+	option = {
+        name = war_ended.option.1										# End State of Emergency
+		highlighted_option = yes
+		
+		remove_modifier = state_of_emergency_issued
+		
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					ruler ?= {
+						character_is_autocratic = no
+					}
+				}
+				add = 100
+			}
+		}
+    }
+	
+	option = {
+        name = war_ended.option.2										# Keep State of Emergency
+		default_option = yes
+		
+		#Domestic effects
+		if = {
+			limit = {
+				has_modifier = state_of_emergency_issued
+			}
+			if = {
+				limit = { 
+					is_at_war = no
+				}
+				effect_opposition_angry_with_government = yes
+				trigger_event = { id = judiciary_system.16 }
+			}
+		}
+		
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					ruler ?= {
+						character_is_autocratic = yes
+					}
+				}
+				add = 100
+			}
+		}
+    }
 	
 }
 

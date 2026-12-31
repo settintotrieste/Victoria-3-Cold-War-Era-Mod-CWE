@@ -76,7 +76,7 @@ intervene_in_war = {
 		#THIS does not have a truce with TARGET
 		#NOT = { has_truce_with = scope:target_country }
 	
-		# THIS can and wants to intervene
+		#THIS can and wants to intervene
 		OR = {
 		
 			AND = {
@@ -91,28 +91,8 @@ intervene_in_war = {
 				is_neutral = no
 				OR = {
 					has_treaty_alliance_with = { TARGET = scope:target_country }
-					AND = {
-						OR = {
-							has_treaty_defensive_pact_with = { TARGET = scope:target_country }
-							has_treaty_guarantee_independence_with = { TARGET = scope:target_country }
-						}
-						OR = {
-							any_diplomatic_play = {
-								target = scope:target_country
-								custom_tooltip = {
-									text = "has_aggressive_war_goal.tt"
-									has_an_aggressive_war_goal = yes
-								}
-							}
-							any_diplomatic_play = {
-								initiator = scope:target_country
-								custom_tooltip = {
-									text = "has_no_aggressive_war_goal.tt"
-									has_an_aggressive_war_goal = no
-								}
-							}
-						}
-					}
+					has_treaty_defensive_pact_with = { TARGET = scope:target_country }
+					has_treaty_guarantee_independence_with = { TARGET = scope:target_country }
 				}
 			}
 			
@@ -120,8 +100,7 @@ intervene_in_war = {
 			scope:target_country = { is_direct_subject_of = root }
 			
 			scope:target_country = {
-				has_modifier = condominium_modifier
-				has_diplomatic_pact = { who = ROOT type = condominium is_initiator = no }
+				has_diplomatic_pact = { who = scope:actor type = condominium }
 			}
 			
 		}
@@ -133,7 +112,7 @@ intervene_in_war = {
 			scope:target_country = { has_strategic_land_adjacency = scope:actor }
 		}
 		
-		# THIS has good relations with TARGET
+		#THIS has good relations with TARGET
 		OR = {
 			custom_tooltip = {
 				text = DIPLO_ACTION_RELATIONS_CORDIAL_OR_GREATER
@@ -142,15 +121,41 @@ intervene_in_war = {
 			scope:target_country = { is_subject_of = scope:actor }
 		}
 		
-		#Respect truces
-		any_diplomatic_play = {
-			is_war = yes
-			is_diplomatic_play_participant = scope:target_country
-			NOT = { is_diplomatic_play_participant = scope:actor }
+		#THIS is not bound by Lobby
+		custom_tooltip = {
+			text = ruler_lobby_is_not_hostile.tt
 			NOT = {
-				any_scope_play_involved = {
-					has_war_with = scope:target_country
-					OR = { has_truce_with = scope:actor any_scope_treaty = { binds = scope:actor any_scope_article = { has_type = non_aggression_pact } } }
+				ruler ?= {
+					interest_group ?= {
+						is_member_of_any_lobby = yes
+						any_political_lobby = {
+							OR = {
+								is_political_lobby_type = lobby_anti_country
+								is_political_lobby_type = lobby_anti_overlord
+							}
+							target = scope:target_country
+						}
+					}
+				}
+			}
+		}
+		
+		#Respect truces and Non-Aggression Pacts
+		scope:target_country = {
+			custom_tooltip = {
+				text = join_war_no_truce_no_NAP.tt
+				NOT = {
+					any_scope_war = {
+						is_warleader = scope:target_country
+						any_war_participant = {
+							hidden_trigger = { NOT = { THIS = scope:actor } }
+							has_war_with = scope:target_country
+							OR = { 
+								has_truce_with = scope:actor
+								any_scope_treaty = { binds = scope:actor any_scope_article = { has_type = non_aggression_pact } }
+							}
+						}
+					}
 				}
 			}
 		}
@@ -187,17 +192,10 @@ intervene_in_war = {
 		#THIS gains infamy from joining an Aggressive War
 		if = {
 			limit = {
-				any_diplomatic_play = { 
-					is_war = yes
-					is_diplomatic_play_participant = scope:target_country
-					NOT = { is_diplomatic_play_participant = scope:actor }
-					NOT = {
-						any_scope_play_involved = {
-							has_war_with = scope:target_country
-							OR = { has_truce_with = scope:actor any_scope_treaty = { binds = scope:actor any_scope_article = { has_type = non_aggression_pact } } }
-						}
+				scope:target_country ?= {
+					any_scope_war = {
+						is_holder_of_wargoal_in_war = scope:target_country
 					}
-					initiator_is = scope:target_country
 				}
 			}
 			change_infamy = 5
@@ -206,38 +204,14 @@ intervene_in_war = {
 		#THIS joins TARGET's wars
 		custom_tooltip = {
 			text = intervene_in_war.tt
-		
-			#THIS joins the TARGET's war
-			every_diplomatic_play = {
-				limit = {
-					is_war = yes
-					is_diplomatic_play_participant = scope:target_country
-					NOT = { is_diplomatic_play_participant = scope:actor }
-					NOT = {
-						any_scope_play_involved = {
-							has_war_with = scope:target_country
-							OR = { has_truce_with = scope:actor any_scope_treaty = { binds = scope:actor any_scope_article = { has_type = non_aggression_pact } } }
-						}
-					}
-				}
-				if = {
-					limit = {
-						initiator_is = scope:target_country
-					}
-					add_initiator_backers = {
-						scope:actor
-					}
-				}
-				else_if = {
-					limit = {
-						target_is = scope:target_country
-					}
-					add_target_backers = {
-						scope:actor
+			scope:target_country = {
+				every_scope_war = {
+					join_war = {
+						target = scope:actor
+						side = scope:target_country
 					}
 				}
 			}
-		
 		}
 		
 	}
