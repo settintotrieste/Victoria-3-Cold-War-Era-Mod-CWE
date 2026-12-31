@@ -537,13 +537,13 @@ war_system.5 = {
 		if = {
 			limit = { is_at_war = yes any_diplomatic_play = { is_war = yes any_scope_play_involved = { THIS = ROOT } } }
 			custom_tooltip = {
-				text = lose_2_war_support_event.tt
+				text = lose_10_war_support_event.tt
 				every_diplomatic_play = {
 					limit = {
 						is_war = yes
 						any_scope_play_involved = { THIS = ROOT }
 					}
-					add_diplomatic_play_war_support = { target = ROOT value = -2 }
+					add_diplomatic_play_war_support = { target = ROOT value = -10 }
 				}
 			}
 		}
@@ -752,37 +752,30 @@ war_system.7 = {
 		#There is an unpopular field commander
 		any_scope_character = {
 			has_role = character_role_head_of_armed_forces
+			is_ruler_of_own_country = no
 			OR = {
 				has_role_of_type = general
 				has_role_of_type = admiral
 			}
 			is_busy = no
 			is_in_battle = no
+			popularity < -25
 		}
 		
 		#There is an general opposing
 		any_scope_character = {
+			NOT = { has_role = character_role_head_of_armed_forces }
+			is_ruler_of_own_country = no
 			OR = {
 				has_role_of_type = general
 				has_role_of_type = admiral
 			}
-			NOT = { has_role = character_role_head_of_armed_forces }
 			is_busy = no
 			is_in_battle = no
-		}
-		
-		#There are more than 3 generals and admirals
-		any_scope_character = {
-			has_role_of_type = general
-			count > 3
-		}
-		any_scope_character = {
-			has_role_of_type = admiral
-			count > 3
+			popularity > 25
 		}
 		
 		#Timer of 6 months
-		NOT = { ig:ig_armed_forces ?= { has_modifier = military_infighting } }
 		NOT = { has_variable = anti_war_protest_sack_army_chief }
 		
     }
@@ -793,27 +786,34 @@ war_system.7 = {
 		random_scope_character = {
 			limit = {
 				has_role = character_role_head_of_armed_forces
+				is_ruler_of_own_country = no
 				OR = {
 					has_role_of_type = general
 					has_role_of_type = admiral
 				}
 				is_busy = no
 				is_in_battle = no
+				popularity < -25
 			}
 			save_scope_as = unpopular_army_chief
 		}
 		
 		#Mark opposing General
-		random_scope_character = {
+		ordered_scope_character = {
 			limit = {
+				NOT = { has_role = character_role_head_of_armed_forces }
+				is_ruler_of_own_country = no
 				OR = {
 					has_role_of_type = general
 					has_role_of_type = admiral
 				}
-				NOT = { has_role = character_role_head_of_armed_forces }
 				is_busy = no
 				is_in_battle = no
+				popularity > 25
 			}
+			order_by = commander_rank
+			position = 0
+			check_range_bounds = no
 			save_scope_as = opposing_general
 		}
 		
@@ -823,74 +823,57 @@ war_system.7 = {
 	}
     
     option = {
-        name = anti_war_protest_sack_army_chief.option				# Sack the General
+        name = anti_war_protest_sack_army_chief.option.1				# Sack the General
 		highlighted_option = yes
 		
-		custom_tooltip = {
-			text = sack_army_chief.tt
-			scope:unpopular_army_chief ?= {
-				retire_character = yes
-			}
+		#Replace 
+		scope:opposing_general ?= { 
+			set_character_as_head_of_armed_forces = yes 
+		}
+		
+		#Domestic unrest
+		add_radicals = {
+			value = small_radicals
+			interest_group = scope:unpopular_army_chief.interest_group
 		}
 		
 		ai_chance = {
 			base = 50
-			modifier = { 
+			modifier = {
 				trigger = {
-					exists = ruler
-					ruler = {
-						OR = {
-							has_ideology_autocratic = yes
-							has_ideology_power_hungry = yes
-						}
-					}
+					ruler.interest_group ?= { is_same_interest_group_type = scope:unpopular_army_chief.interest_group }
 				}
-				add = -100 
+				add = -100
 			}
 		}
 		
     }
 	
 	option = {
-        name = anti_war_protest_keep_army_chief.option				# Keep the General
+        name = anti_war_protest_sack_army_chief.option.2				# Keep the General
 		default_option = yes
 		
-		#Sack opposer
-		custom_tooltip = {
-			text = sack_opposing_general.tt
-			scope:opposing_general ?= {
+		#Demote opposer
+		scope:opposing_general ?= {
+			if = {
+				limit = {
+					commander_rank > 1
+				}
+				add_commander_rank = -1
+			}
+			else = {
 				retire_character = yes
 			}
 		}
 		
-		if = {
-			limit = { ig:ig_armed_forces ?= { NOT = { has_modifier = military_infighting } } }
-			ig:ig_armed_forces ?= { add_modifier = { name = military_infighting months = 5 is_decaying = yes } }
-		}
-		
+		#Domestic unrest
 		add_radicals = {
-			value = medium_radicals
-			pop_type = soldiers
-		}
-		add_radicals = {
-			value = large_radicals
-			pop_type = officers
+			value = small_radicals
+			interest_group = scope:opposing_general.interest_group
 		}
 		
 		ai_chance = {
 			base = 50
-			modifier = { 
-				trigger = {
-					exists = ruler
-					ruler = {
-						OR = {
-							has_ideology_democratic = yes
-							has_ideology_liberal = yes
-						}
-					}
-				}
-				add = -100 
-			}
 		}
 		
     }
@@ -1136,6 +1119,7 @@ war_system.12 = {
 			}
 			apply_cwe_war_start_effects = yes
 			set_variable = war_effects_triggered
+			trigger_event = { id = war_system.5 }
 		}
 		else_if = {
 			limit = {
