@@ -1,0 +1,86 @@
+je_confederation_system = {
+	icon = "gfx/interface/icons/lens_toolbar_icons/confederal_state.dds"
+
+	group = je_group_political_organs
+	
+	scripted_button = je_confederal_state_leadership_challenge_button
+	
+	widget = {
+        gui = "gui/journal_entry_widgets/cwe_custom_widgets.gui"
+        name = "je_foreign_confederal_state_leader_character_panel"
+        container = "custom_widget_container_je_icon"
+    }
+
+	is_shown_when_inactive = {
+		
+	}
+
+	possible = {
+		
+		#Is in a Confederation
+		OR = { 
+			is_subject_type = subject_type_confederal_state
+			any_direct_subject = {
+				is_subject_type = subject_type_confederal_state
+			}
+		}
+		
+	}
+
+	immediate = {
+		
+		#Identify Confederal Leader Country
+		if = {
+			limit = { is_subject_type = subject_type_confederal_state }
+			overlord ?= { save_scope_as = confederal_leader_country }
+		}
+		else_if = {
+			limit = { 
+				any_direct_subject = {
+					is_subject_type = subject_type_confederal_state
+				}
+			}
+			save_scope_as = confederal_leader_country
+		}
+		
+		#Identify Confederal Leader
+		je_confederal_state_determine_HOS = yes
+		
+	}
+
+	outcome = {
+		conclusion_desc = je_standard_failure_conclusion_desc
+		flags = { hidden invalid_outcome }
+		trigger = {
+			OR = { 
+				NOR = { 
+					is_subject_type = subject_type_confederal_state
+					any_direct_subject = {
+						is_subject_type = subject_type_confederal_state
+					}
+				}
+				NOT = { exists = scope:confederal_leader_country }
+			}
+		}
+		effect = {
+			remove_variable = confederal_leader_var
+		}
+	}
+	
+	on_monthly_pulse = {
+		effect = {
+			
+			#Identify Confederal Leader
+			je_confederal_state_determine_HOS = yes
+			
+		}
+	}
+
+	weight = 50
+
+	should_be_pinned_by_default_uninvolved_or_context = no
+
+	transferable = no
+
+	progressbar = no
+}

@@ -1,0 +1,67 @@
+je_confederal_state_leadership_challenge_button = {
+	name = "je_confederal_state_leadership_challenge_button"
+	desc = "je_confederal_state_leadership_challenge_button_desc"
+
+	visible = { 
+		
+		exists = scope:confederal_leader_country
+		is_subject_type = subject_type_confederal_state
+		is_direct_subject_of = scope:confederal_leader_country
+		
+	}
+
+	possible = {
+	
+		custom_tooltip = {
+			text = confederal_state_leadership_challenge_timer.tt
+			scope:confederal_leader_country ?= { NOT = { has_variable = confederal_state_leadership_challenge_timer } }
+		}
+		
+		is_at_war = no
+		
+		scope:confederal_leader_country ?= { save_temporary_scope_as = other_country }
+		custom_tooltip = {
+			text = ROOT_has_higher_prestige_than_other_country.tt
+			ROOT.prestige > scope:other_country.prestige
+		}
+		
+		save_temporary_scope_as = actor
+		scope:confederal_leader_country ?= { save_temporary_scope_as = target_country }
+		custom_tooltip = {
+			text = ruler_lobby_is_not_friendly.tt
+			NOT = {
+				ruler ?= {
+					interest_group ?= {
+						is_member_of_any_lobby = yes
+						any_political_lobby = {
+							OR = {
+								is_political_lobby_type = lobby_pro_country
+								is_political_lobby_type = lobby_pro_overlord
+							}
+							target = scope:target_country
+						}
+					}
+				}
+			}
+		}
+		
+	}
+
+	effect = {
+		
+		#Start leadership challenge
+		save_scope_as = confederal_state_leadership_challenger
+		scope:confederal_leader_country ?= {
+			trigger_event = { id = devolution_system.3 }
+		}
+		
+		#Timer
+		scope:confederal_leader_country ?= { set_variable = { name = confederal_state_leadership_challenge_timer years = 1 } }
+		
+	}
+	
+	ai_chance = {
+		base = 0
+	}
+	
+}
