@@ -169,6 +169,37 @@ constitutional_monarchy_system.2 = {
 			}
 			trigger_event = { id = constitutional_monarchy_system.3 }
 		}
+		every_country = {
+			limit = {
+				NOT = { THIS = ROOT }
+				NOT = { has_law_or_variant = law_type:law_closed_borders }
+				NOT = { has_war_with = ROOT }
+				any_scope_character = {
+					has_variable = once_a_monarch
+					var:once_a_monarch ?= ROOT
+					character_is_public_servant = no
+					NOR = {
+						has_role = character_role_prisoner
+						has_role_of_type = general
+						has_role_of_type = admiral
+					}
+				}
+			}
+			save_scope_as = former_monarch_country
+			random_scope_character = {
+				limit = {
+					has_variable = once_a_monarch
+					var:once_a_monarch ?= ROOT
+					character_is_public_servant = no
+					NOT = { has_role = character_role_prisoner }
+				}
+				save_scope_as = potential_monarch_scope
+			}
+			custom_tooltip = {
+				text = former_monarch_offer_to_return.tt
+				ROOT = { trigger_event = { id = constitutional_monarchy_system.5 } }
+			}
+		}
 		
 		ai_chance = {
 			base = 50
@@ -375,6 +406,98 @@ constitutional_monarchy_system.4 = {
 					scope:sending_country ?= { relations:root >= relations_threshold:neutral }
 				}
 				add = -25
+			}
+		}
+	}
+
+}
+
+# Former Monarch
+constitutional_monarchy_system.5 = {
+    type = country_event
+	placement = scope:former_monarch_country
+
+    title = find_monarch_former.t 										# Title of the event; ADD LOCALISATION
+    desc = find_monarch_former.d 										# Description of the event; ADD LOCALISATION
+    flavor = find_monarch_former.f 										# Flavor for event; ADD LOCALISATION, IF REQUIRED
+
+    gui_window = event_window_1char_tabloid
+
+	left_icon = scope:potential_monarch_scope
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	on_opened_soundeffect = "event:/SFX/Events/misc/2Characters"
+
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+    duration = 1 # Duration to fire if triggers are met
+	
+	trigger = {
+		
+		#Triggered by event
+		
+    }
+	
+	immediate = {
+		
+	}
+	
+	cancellation_trigger = {
+		OR = {
+			NOT = { exists = scope:former_monarch_country }
+			NOT = { exists = scope:potential_monarch_scope }
+		}
+	}
+    
+    option = {
+		name = find_monarch_offer.option.1
+		highlighted_option = yes
+		
+		#Accept Offer
+		custom_tooltip = {
+			text = crown_a_foreign_magnate.tt
+			scope:potential_monarch_scope ?= {
+				transfer_character = ROOT
+				set_character_as_monarch = yes
+				save_scope_as = monarch_scope
+			}
+			trigger_event = { id = constitutional_monarchy_system.1 }
+		}
+		
+		#Domestic Reaction
+		add_loyalists = {
+			value = large_radicals
+			interest_group = scope:potential_monarch_scope.interest_group
+		}
+		
+		ai_chance = {
+			base = 75
+			modifier = {
+				trigger = {
+					scope:potential_monarch_scope ?= { popularity < 0 }
+				}
+				add = -25
+			}
+		}
+	}
+
+	option = {
+		name = find_monarch_offer.option.2
+		default_option = yes
+		
+		#Domestic Reaction
+		add_radicals = {
+			value = large_radicals
+			interest_group = scope:potential_monarch_scope.interest_group
+		}
+		
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = {
+					scope:potential_monarch_scope ?= { popularity < 0 }
+				}
+				add = 25
 			}
 		}
 	}
