@@ -544,6 +544,7 @@ je_national_religious_order = {
 		flags = { hidden invalid_outcome }
 		trigger = {
 			OR = {
+				
 				NOR = {
 					AND = {
 						OR = {
@@ -562,6 +563,7 @@ je_national_religious_order = {
 						NOT = { country_has_state_religion = rel:atheist }
 					}
 				}
+				
 				#CRO does not exist
 				hidden_trigger = {
 					OR = {
@@ -571,30 +573,26 @@ je_national_religious_order = {
 						NOT = { exists = scope:chief_religious_officer_scope }
 					}
 				}
+				
 				#CRO has left the country
 				scope:chief_religious_officer_scope ?= { NOT = { owner ?= ROOT } }
+				
 				#CRO is of different religion
 				scope:chief_religious_officer_scope.religion = { NOT = { is_state_religion = ROOT } }
+				
+				#CRO is not Ruler in a theocracy
+				scope:chief_religious_officer_scope ?= { 
+					is_ruler_of_own_country = no
+					owner ?= {
+						has_law_or_variant = law_type:law_HOS_religious_leader 
+						NOT = { has_law_or_variant = law_type:law_HOG_prime_minister }
+					}
+				}
+				
 			}
 		}
 		effect = {
-			#Elevate Chief Cleric to Supreme Leader in a Theocracy
-			if = {
-				limit = {
-					has_law_or_variant = law_type:law_HOS_religious_leader
-					OR = {
-						has_law_or_variant = law_type:law_HOG_none
-						has_law_or_variant = law_type:law_HOG_president_prime_minister
-					}
-					NOT = { ruler ?= { interest_group = { is_interest_group_type = ig_devout } } }
-				}
-				random_scope_character = {
-					limit = { has_role = character_role_chief_religious_officer }
-					remove_character_role = character_role_chief_religious_officer
-					set_character_as_ruler = yes
-					remove_character_role = agitator
-				}
-			}
+			
 			#Remove all church officials
 			scope:chief_religious_officer_scope ?= {
 				if = {
@@ -602,8 +600,10 @@ je_national_religious_order = {
 					remove_character_role = character_role_chief_religious_officer
 				}
 			}
+			
 			#Clear variables
 			remove_variable = church_radicalism_level
+			
 		}
 	}
 	outcome = {
@@ -615,14 +615,19 @@ je_national_religious_order = {
 			hidden_trigger = { always = no }
 		}
 		effect = {
+			
 			#Show National Religious Leader
 			every_scope_character = {
-				limit = { has_role = character_role_chief_religious_officer }
+				limit = { 
+					has_role = character_role_chief_religious_officer
+					NOT = { has_role = character_role_pope_character }
+				}
 				save_scope_as = chief_religious_officer
 				custom_tooltip = {
 					text = chief_religious_officer.tt
 				}
 			}
+			
 			#International Religious Leader (if applicable)
 			if = {
 				limit = { country_has_state_religion = rel:catholic }
@@ -634,6 +639,7 @@ je_national_religious_order = {
 					}
 				}
 			}
+			
 		}
 	}
 	
